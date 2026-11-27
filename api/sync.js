@@ -59,6 +59,8 @@ export async function handleSync(sql, body) {
   queries.push(sql.query(SETTINGS_PULL_SQL, [since]));
   plan.push('settings');
 
+  // Input is fully validated above, so bad requests never touch the database.
+  await ensureSchema(sql);
   const results = await sql.transaction(queries);
 
   const out = { cursor: null, changes: { settings: null } };
@@ -88,7 +90,6 @@ export default async function handler(req, res) {
 
   try {
     const sql = neon(process.env.DATABASE_URL);
-    await ensureSchema(sql);
     return res.status(200).json(await handleSync(sql, body));
   } catch (err) {
     if (err instanceof BadRequest) return res.status(400).json({ error: err.message });

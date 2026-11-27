@@ -49,6 +49,13 @@ Indicatorul din dreapta sus trebuie să arate **Sincronizat**.
 
 Numele aplicației se schimbă în `manifest.webmanifest` și în `<title>` / `apple-mobile-web-app-title` din `index.html`.
 
+## Planificare în avans
+- Pe **Acasă**, săgețile de lângă lună te duc până la 12 luni înainte. Pentru o lună viitoare vezi **Liber după plan**: venitul așteptat minus bugete, plăți fixe și ce ai planificat.
+- O categorie contează în plan cu valoarea mai mare dintre bugetul ei și ce ai planificat în ea. Un cadou de 600 lei în „Altele” (buget 0) mărește planul cu 600 lei.
+- **Planifică o cheltuială** (sau + când ești pe o lună viitoare) adaugă o tranzacție planificată. Nu intră la „cheltuit” până nu o bifezi. La bifare, dacă data e în viitor, primește data de azi.
+- Ce ai planificat și n-ai bifat apare în luna curentă ca **restant**.
+- Venitul extra (bonus, proiecte) se planifică la fel, ca tranzacție de tip Venit.
+
 ## Date și export
 - **Rezumat:** orice lună din trecut, calculată din tranzacții: venit, cheltuieli, economii, rata economisirii, cheltuieli pe zile, pe categorii față de buget și față de luna trecută, fix vs. variabil.
 - **CSV:** pentru luna curentă sau pentru tot istoricul (Rezumat sau Setări → Date).

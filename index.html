@@ -84,6 +84,13 @@ main{max-width:1000px;margin:0 auto;padding:6px max(16px,env(safe-area-inset-rig
 .bar{height:12px;border-radius:999px;background:color-mix(in srgb,var(--c) 22%,var(--surface));margin:7px 0 3px;overflow:hidden;border:1px solid var(--line)}
 .bar i{display:block;height:100%;border-radius:999px;background:var(--c)}
 .bar.over i{background:repeating-linear-gradient(-45deg,var(--c) 0 6px,color-mix(in srgb,var(--danger) 55%,var(--c)) 6px 12px)}
+.bar{display:flex}
+.bar i{flex:none;border-radius:0}
+.bar i.pend{background:repeating-linear-gradient(-45deg,color-mix(in srgb,var(--c) 60%,transparent) 0 5px,color-mix(in srgb,var(--c) 28%,transparent) 5px 10px)}
+.amt.planned{opacity:.62}
+.check:disabled{opacity:.35;cursor:default}
+.link.back-now{display:flex;width:max-content;margin:-6px auto 8px}
+.add-planned{margin-top:4px}
 .left{font-size:13px;color:var(--muted);font-weight:700}
 .sub-h{font-size:15px;font-weight:800;margin:14px 0 2px;color:var(--muted)}
 .tx{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:12px;align-items:center;width:100%;text-align:left;padding:8px 0;min-height:52px;border-top:1px dashed var(--line)}
@@ -257,6 +264,11 @@ const I18N = {
     deleted: 'Șters', undo: 'Anulează', savedToast: 'Salvat', markedPaid: '{n} marcată ca plătită', copied: 'Copiat', copy: 'Copiază', exportTitle: 'Export {n}',
     exportHint: 'Previzualizarea nu poate descărca fișiere. Copiază textul de mai jos.', imported: 'Import făcut: {n} înregistrări', importBad: 'Fișierul nu e un backup valid.', icsNone: 'Setează ziua la plățile fixe ca să le pui în calendar.',
     targetOnly: 'țintă {t}%', prev: 'Luna anterioară', next: 'Luna următoare', moveUp: 'Mută mai sus', moveDown: 'Mută mai jos', th_bubblegum: 'Bubblegum', th_lavender: 'Lavandă', th_mint: 'Mentă', th_peach: 'Piersică', th_sky: 'Cer', th_lemon: 'Lămâie',
+    plannedCard: 'Planificate', newPlanned: 'Cheltuială planificată', plannedToggle: 'Planificată (încă nu s-a întâmplat)', plannedTag: 'planificat',
+    freeAfterPlan: 'Liber după plan', freeSub: 'Cât rămâne din venitul așteptat după bugete, plăți fixe și ce ai planificat', overPlan: 'Planul depășește venitul așteptat cu {v}',
+    expectedIncome: 'Venit așteptat', plannedOut: 'Cheltuieli', plannedSavings: 'Economii', ofIncome: '{p}% din venit', allocated: 'alocat',
+    noPlanned: 'Nimic planificat în luna asta.', addPlanned: 'Planifică o cheltuială', restant: 'Restant din {d}', backToNow: 'Înapoi la luna curentă',
+    scheduledPart: '{v} programat', txPlanned: ' · planificat {v}', doneToast: 'Marcat ca plătit', secPlanned: 'Planificate',
     genToken: 'Generează cheia APP_TOKEN', regenToken: 'Generează altă cheie', yourToken: 'Cheia ta',
     genTokenHint: 'Copiaz-o în Vercel, la Settings → Environment Variables, cu numele APP_TOKEN, apoi fă Redeploy. Salveaz-o și în aplicația Parole, ca s-o ai pe telefon.',
     stLocal: 'Local', stNokey: 'Fără cheie', stSyncing: 'Se sincronizează', stOk: 'Sincronizat', stError: 'Eroare', stOffline: 'Offline', stAuth: 'Cheie greșită', stUnconfigured: 'Neconfigurat',
@@ -293,6 +305,11 @@ const I18N = {
     deleted: 'Deleted', undo: 'Undo', savedToast: 'Saved', markedPaid: '{n} marked as paid', copied: 'Copied', copy: 'Copy', exportTitle: 'Export {n}',
     exportHint: 'The preview cannot download files. Copy the text below.', imported: 'Imported {n} records', importBad: 'That file is not a valid backup.', icsNone: 'Set a day on your fixed payments to add them to the calendar.',
     targetOnly: 'target {t}%', prev: 'Previous month', next: 'Next month', moveUp: 'Move up', moveDown: 'Move down', th_bubblegum: 'Bubblegum', th_lavender: 'Lavender', th_mint: 'Mint', th_peach: 'Peach', th_sky: 'Sky', th_lemon: 'Lemon',
+    plannedCard: 'Planned', newPlanned: 'Planned expense', plannedToggle: 'Planned (has not happened yet)', plannedTag: 'planned',
+    freeAfterPlan: 'Free after plan', freeSub: 'What is left of expected income after budgets, fixed payments and planned items', overPlan: 'The plan exceeds expected income by {v}',
+    expectedIncome: 'Expected income', plannedOut: 'Spending', plannedSavings: 'Savings', ofIncome: '{p}% of income', allocated: 'allocated',
+    noPlanned: 'Nothing planned this month.', addPlanned: 'Plan an expense', restant: 'Carried over from {d}', backToNow: 'Back to this month',
+    scheduledPart: '{v} scheduled', txPlanned: ' · planned {v}', doneToast: 'Marked as paid', secPlanned: 'Planned',
     genToken: 'Generate APP_TOKEN key', regenToken: 'Generate a new key', yourToken: 'Your key',
     genTokenHint: 'Paste it in Vercel under Settings → Environment Variables as APP_TOKEN, then Redeploy. Save it in your Passwords app too, so it is on your phone.',
     stLocal: 'Local', stNokey: 'No key', stSyncing: 'Syncing', stOk: 'Synced', stError: 'Error', stOffline: 'Offline', stAuth: 'Wrong key', stUnconfigured: 'Not set up',
@@ -357,7 +374,7 @@ function applyTheme() {
 const DEFAULT_SETTINGS = {
   theme: 'bubblegum', accent: '', mode: 'auto', radius: 22, glow: 55, font: 'rounded', density: 'cozy', lang: 'ro',
   currency: 'RON', incomeCents: 600000, savingsTargetPct: 30, periodStartDay: 1, csvSep: ',',
-  sections: { ring: true, fixed: true, budgets: true, recent: true },
+  sections: { ring: true, fixed: true, planned: true, budgets: true, recent: true },
 };
 function storageGet(k) { try { return localStorage.getItem(k); } catch { return null; } }
 function storageSet(k, v) { try { localStorage.setItem(k, v); return true; } catch { return false; } }
@@ -413,8 +430,19 @@ function demoTransactions() {
       const d = iso(addDays(start, off));
       if (d > todayIso || fromIso(d).getMonth() !== start.getMonth()) return;
       const amount = kind === 'expense' && !recurringId ? Math.round((cents * (factor + ((i % 5) - 2) * 0.04)) / 10) * 10 : cents;
-      out.push({ id: `demo-${p}-${i}`, kind, amountCents: amount, categoryId, date: d, note, recurringId: recurringId || null, deleted: false, updatedAt: 1 });
+      out.push({ id: `demo-${p}-${i}`, kind, amountCents: amount, categoryId, date: d, note, recurringId: recurringId || null, planned: false, deleted: false, updatedAt: 1 });
     });
+  });
+  const now = new Date();
+  const m1 = new Date(now.getFullYear(), now.getMonth() + 1, 1);
+  const m2 = new Date(now.getFullYear(), now.getMonth() + 2, 1);
+  [
+    [addDays(now, 2), 'expense', 'cat-fun', 25000, 'Cină aniversare'],
+    [addDays(m1, 14), 'expense', 'cat-other', 60000, 'Cadouri de Crăciun'],
+    [addDays(m1, 19), 'income', 'cat-extra', 150000, 'Proiect freelance'],
+    [addDays(m2, 9), 'expense', 'cat-other', 90000, 'Asigurare RCA'],
+  ].forEach(([d, kind, categoryId, amountCents, note], i) => {
+    out.push({ id: `demo-plan-${i}`, kind, amountCents, categoryId, date: iso(d), note, recurringId: null, planned: true, deleted: false, updatedAt: 1 });
   });
   return out;
 }
@@ -527,8 +555,9 @@ function setSetting(key, value) {
 }
 function txIn(p) { return live('transactions').filter((x) => inPeriod(x.date, p)); }
 function stats(p) {
-  const list = txIn(p);
-  const st = { income: 0, spent: 0, saved: 0, fixed: 0, variable: 0, byCat: new Map(), list };
+  const all = txIn(p);
+  const list = all.filter((x) => !x.planned);
+  const st = { income: 0, spent: 0, saved: 0, fixed: 0, variable: 0, byCat: new Map(), list, plannedList: all.filter((x) => x.planned) };
   for (const x of list) {
     if (x.kind === 'income') st.income += x.amountCents;
     else if (x.kind === 'saving') st.saved += x.amountCents;
@@ -539,10 +568,51 @@ function stats(p) {
     }
     st.byCat.set(x.categoryId, (st.byCat.get(x.categoryId) || 0) + x.amountCents);
   }
-  st.planned = st.income === 0;
-  st.incomeBase = st.planned ? S().incomeCents : st.income;
+  // Expected income: what came in, plus fixed income not yet received, plus planned income.
+  const incomeRecs = recs().filter((r) => catOf(r.categoryId)?.kind === 'income');
+  const unpaidIncome = incomeRecs.filter((r) => recStatus(r, p).state !== 'paid').reduce((a, r) => a + r.amountCents, 0);
+  const plannedIncome = st.plannedList.filter((x) => x.kind === 'income').reduce((a, x) => a + x.amountCents, 0);
+  st.incomeBase = (incomeRecs.length ? st.income + unpaidIncome : Math.max(st.income, S().incomeCents)) + plannedIncome;
+  st.incomeExpected = st.incomeBase > st.income;
   st.budgetTotal = cats('expense').filter((c) => !c.archived).reduce((a, c) => a + c.budgetCents, 0);
   return st;
+}
+// Month plan: each spending or saving category counts as the larger of its budget and what is
+// already committed to it (spent + planned + unpaid fixed payments).
+function plan(p) {
+  const st = stats(p);
+  const committed = new Map();
+  const pending = new Map();
+  const add = (m, id, v) => m.set(id, (m.get(id) || 0) + v);
+  for (const x of st.list) if (x.kind !== 'income') add(committed, x.categoryId, x.amountCents);
+  for (const x of st.plannedList) {
+    if (x.kind === 'income') continue;
+    add(committed, x.categoryId, x.amountCents);
+    add(pending, x.categoryId, x.amountCents);
+  }
+  for (const r of recs()) {
+    if ((catOf(r.categoryId)?.kind || 'expense') === 'income' || recStatus(r, p).state === 'paid') continue;
+    add(committed, r.categoryId, r.amountCents);
+    add(pending, r.categoryId, r.amountCents);
+  }
+  let out = 0;
+  let savings = 0;
+  const segs = [];
+  const known = new Set();
+  for (const c of cats()) {
+    if (c.kind === 'income') continue;
+    known.add(c.id);
+    const v = Math.max(c.archived ? 0 : c.budgetCents, committed.get(c.id) || 0);
+    if (!v) continue;
+    if (c.kind === 'saving') savings += v; else out += v;
+    segs.push({ c, v });
+  }
+  for (const [id, v] of committed) {
+    if (known.has(id)) continue;
+    out += v;
+    segs.push({ c: { color: '#c9d6df' }, v });
+  }
+  return { st, pending, out, savings, free: st.incomeBase - out - savings, segs };
 }
 function dueDate(rec, p) {
   if (!rec.day) return null;
@@ -553,7 +623,7 @@ function dueDate(rec, p) {
   return iso(new Date(y, m, Math.min(rec.day, daysInMonth(y, m))));
 }
 function recStatus(rec, p) {
-  const paidTx = live('transactions').find((x) => x.recurringId === rec.id && inPeriod(x.date, p));
+  const paidTx = live('transactions').find((x) => x.recurringId === rec.id && !x.planned && inPeriod(x.date, p));
   const due = dueDate(rec, p);
   if (paidTx) return { state: 'paid', paidTx, due };
   if (!due) return { state: 'noday', due };
@@ -645,7 +715,7 @@ async function syncNow(full) {
 }
 
 /* ---------- UI state ---------- */
-const ui = { tab: 'home', histPeriod: null, histQ: '', histKind: 'all', histCat: '', sumPeriod: null, sheet: null, toastTimer: 0, toastFn: null };
+const ui = { tab: 'home', homePeriod: null, histPeriod: null, histQ: '', histKind: 'all', histCat: '', sumPeriod: null, sheet: null, toastTimer: 0, toastFn: null };
 const ICON_CHECK = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
 
 function toast(msg, actionLabel, fn) {
@@ -665,57 +735,85 @@ function catBubble(c) {
 function txRow(x, showDate) {
   const c = catOf(x.categoryId);
   const sign = x.kind === 'expense' ? '−' : x.kind === 'income' ? '+' : '';
-  const meta = [x.note, showDate ? shortDate(x.date) : ''].filter(Boolean).join(' · ') || t(x.kind);
-  return `<button class="tx" data-a="edit-tx" data-id="${esc(x.id)}">${catBubble(c)}<span class="tx-text"><span class="name">${esc(c ? c.name : t('noCategory'))}</span><span class="meta">${esc(meta)}</span></span><span class="amt ${x.kind}">${sign}${esc(money(x.amountCents))}</span></button>`;
+  const meta = [x.planned ? t('plannedTag') : '', x.note, showDate ? shortDate(x.date) : ''].filter(Boolean).join(' · ') || t(x.kind);
+  return `<button class="tx" data-a="edit-tx" data-id="${esc(x.id)}">${catBubble(c)}<span class="tx-text"><span class="name">${esc(c ? c.name : t('noCategory'))}</span><span class="meta">${esc(meta)}</span></span><span class="amt ${x.kind}${x.planned ? ' planned' : ''}">${sign}${esc(money(x.amountCents))}</span></button>`;
 }
 const sortTx = (a, b) => (b.date === a.date ? b.updatedAt - a.updatedAt : b.date < a.date ? -1 : 1);
 
 /* ---------- home ---------- */
-function ringSvg(st) {
+function ring(segs, denom, pct, label) {
   const C = 2 * Math.PI * 48;
-  const denom = Math.max(st.budgetTotal || st.incomeBase, st.spent, 1);
   let offset = 0;
-  const segs = cats('expense').map((c) => ({ c, v: st.byCat.get(c.id) || 0 })).filter((x) => x.v > 0).sort((a, b) => b.v - a.v);
-  const uncategorized = st.spent - segs.reduce((a, x) => a + x.v, 0);
-  if (uncategorized > 0) segs.push({ c: { color: '#c9d6df' }, v: uncategorized });
-  const arcs = segs.map(({ c, v }) => {
+  const arcs = segs.filter((x) => x.v > 0).map(({ c, v }) => {
     const len = (v / denom) * C;
     const shown = Math.max(len - (segs.length > 1 ? 1.4 : 0), 0.6);
     const el = `<circle cx="60" cy="60" r="48" fill="none" stroke="${safeColor(c.color)}" stroke-width="15" stroke-linecap="butt" stroke-dasharray="${shown.toFixed(2)} ${C.toFixed(2)}" stroke-dashoffset="${(-offset).toFixed(2)}" transform="rotate(-90 60 60)"/>`;
     offset += len;
     return el;
   }).join('');
-  const pct = Math.round((st.spent / Math.max(st.budgetTotal || st.incomeBase, 1)) * 100);
-  return `<svg viewBox="0 0 120 120" role="img" aria-label="${esc(`${pct}% ${t('budgetUsed')}`)}"><circle cx="60" cy="60" r="48" fill="none" stroke="var(--line)" stroke-width="15"/>${arcs}<text x="60" y="61" text-anchor="middle" font-size="25" font-weight="900" fill="var(--ink)">${pct}%</text><text x="60" y="79" text-anchor="middle" font-size="11" font-weight="700" fill="var(--muted)">${esc(t('budgetUsed'))}</text></svg>`;
+  return `<svg viewBox="0 0 120 120" role="img" aria-label="${esc(`${pct}% ${label}`)}"><circle cx="60" cy="60" r="48" fill="none" stroke="var(--line)" stroke-width="15"/>${arcs}<text x="60" y="61" text-anchor="middle" font-size="25" font-weight="900" fill="var(--ink)">${pct}%</text><text x="60" y="79" text-anchor="middle" font-size="11" font-weight="700" fill="var(--muted)">${esc(label)}</text></svg>`;
+}
+function ringSvg(st) {
+  const segs = cats('expense').map((c) => ({ c, v: st.byCat.get(c.id) || 0 })).filter((x) => x.v > 0).sort((a, b) => b.v - a.v);
+  const uncategorized = st.spent - segs.reduce((a, x) => a + x.v, 0);
+  if (uncategorized > 0) segs.push({ c: { color: '#c9d6df' }, v: uncategorized });
+  const base = Math.max(st.budgetTotal || st.incomeBase, 1);
+  return ring(segs, Math.max(base, st.spent), Math.round((st.spent / base) * 100), t('budgetUsed'));
+}
+const isFuture = (p) => p.start > periodFor(today()).start;
+// Planned items shown for a period; the current period also carries over unpaid items from earlier months.
+function openPlanned(p) {
+  const isCurrent = p.start === periodFor(today()).start;
+  return live('transactions').filter((x) => x.planned && (inPeriod(x.date, p) || (isCurrent && x.date < p.start)))
+    .sort((a, b) => (a.date < b.date ? -1 : a.date > b.date ? 1 : 0));
 }
 function heroCard(p, st) {
   const remaining = st.incomeBase - st.spent - st.saved;
-  const reserved = recs().reduce((a, r) => {
+  const fixed = recs().reduce((a, r) => {
     const kind = catOf(r.categoryId)?.kind || 'expense';
     return kind !== 'income' && recStatus(r, p).state !== 'paid' ? a + r.amountCents : a;
   }, 0);
+  const reserved = fixed + openPlanned(p).filter((x) => x.kind !== 'income').reduce((a, x) => a + x.amountCents, 0);
   const daysLeft = Math.max(1, dayDiff(today(), p.end) + 1);
   const perDay = Math.max(0, Math.floor((remaining - reserved) / daysLeft / 100) * 100);
   const sub = daysLeft > 1 ? t('perDay', { v: money(perDay, true), d: daysLeft }) : t('perDayLast', { v: money(perDay, true) });
   const rate = st.incomeBase ? Math.round((st.saved / st.incomeBase) * 100) : 0;
   return `<section class="card hero wide">
     <div class="hero-main"><div>
-      <h2 class="period">${esc(periodLabel(p))}</h2>
       <p class="label">${t('leftThisMonth')}</p>
       <p class="huge ${remaining < 0 ? 'neg' : ''}">${esc(money(remaining, true))}</p>
       <p class="sub">${esc(sub)}</p>
     </div><div class="ring">${ringSvg(st)}</div></div>
     <div class="stats">
-      <div class="stat"><span>${t('income')}</span><b>${esc(money(st.incomeBase, true))}</b><small>${st.planned ? t('planned') : '&nbsp;'}</small></div>
+      <div class="stat"><span>${t('income')}</span><b>${esc(money(st.incomeBase, true))}</b><small>${st.incomeExpected ? t('planned') : '&nbsp;'}</small></div>
       <div class="stat"><span>${t('spent')}</span><b>${esc(money(st.spent, true))}</b><small>${esc(t('ofBudget', { v: money(st.budgetTotal, true) }))}</small></div>
       <div class="stat"><span>${t('saved')}</span><b>${esc(money(st.saved, true))}</b><small>${esc(t('targetPct', { p: rate, t: S().savingsTargetPct }))}</small></div>
     </div></section>`;
 }
-function fixedCard(p) {
+function planHero(p, pl) {
+  const inc = pl.st.incomeBase;
+  const allocated = pl.out + pl.savings;
+  const pct = Math.round((allocated / Math.max(inc, 1)) * 100);
+  const ofInc = (v) => t('ofIncome', { p: inc ? Math.round((v / inc) * 100) : 0 });
+  const segs = pl.segs.slice().sort((a, b) => b.v - a.v);
+  return `<section class="card hero wide">
+    <div class="hero-main"><div>
+      <p class="label">${t('freeAfterPlan')}</p>
+      <p class="huge ${pl.free < 0 ? 'neg' : ''}">${esc(money(pl.free, true))}</p>
+      <p class="sub">${esc(pl.free < 0 ? t('overPlan', { v: money(-pl.free, true) }) : t('freeSub'))}</p>
+    </div><div class="ring">${ring(segs, Math.max(inc, allocated, 1), pct, t('allocated'))}</div></div>
+    <div class="stats">
+      <div class="stat"><span>${t('expectedIncome')}</span><b>${esc(money(inc, true))}</b><small>&nbsp;</small></div>
+      <div class="stat"><span>${t('plannedOut')}</span><b>${esc(money(pl.out, true))}</b><small>${esc(ofInc(pl.out))}</small></div>
+      <div class="stat"><span>${t('plannedSavings')}</span><b>${esc(money(pl.savings, true))}</b><small>${esc(ofInc(pl.savings))}</small></div>
+    </div></section>`;
+}
+function fixedCard(p, future) {
   const list = recs().map((r) => ({ r, s: recStatus(r, p), kind: catOf(r.categoryId)?.kind || 'expense' }));
   const order = { overdue: 0, today: 1, soon: 2, later: 3, noday: 4, paid: 5 };
   list.sort((a, b) => order[a.s.state] - order[b.s.state] || (a.s.due || '9').localeCompare(b.s.due || '9'));
   const done = list.filter((x) => x.s.state === 'paid').length;
+  const outTotal = list.filter((x) => x.kind !== 'income').reduce((a, x) => a + x.r.amountCents, 0);
   const rows = list.map(({ r, s, kind }) => {
     const paid = s.state === 'paid';
     const label = paid ? t(kind === 'income' ? 'receivedOn' : 'paidOn', { d: shortDate(s.paidTx.date) })
@@ -724,59 +822,96 @@ function fixedCard(p) {
           : s.state === 'noday' ? t('pickDay')
             : s.diff === 1 ? t('inOneDay') : s.state === 'soon' ? t('inDays', { n: s.diff }) : t('dueOn', { d: shortDate(s.due) });
     return `<div class="row ${paid ? 'paid' : ''}">
-      <button class="check ${paid ? 'on' : ''}" data-a="pay" data-id="${esc(r.id)}" aria-label="${esc(r.name)}" aria-pressed="${paid}">${paid ? ICON_CHECK : ''}</button>
+      <button class="check ${paid ? 'on' : ''}" data-a="pay" data-id="${esc(r.id)}" aria-label="${esc(r.name)}" aria-pressed="${paid}" ${future ? 'disabled' : ''}>${paid ? ICON_CHECK : ''}</button>
       <button class="row-main" data-a="${paid ? 'edit-tx' : 'open-rec'}" data-id="${esc(paid ? s.paidTx.id : r.id)}"><span class="name">${esc(r.name)}</span><span class="meta ${s.state}">${esc(label)}</span></button>
       <span class="amt ${kind}">${esc(money(r.amountCents))}</span></div>`;
   }).join('');
-  return `<section class="card"><div class="card-head"><h2>${t('fixedPayments')}</h2>${list.length ? `<span class="count">${done}/${list.length}</span>` : ''}</div>
+  const count = future ? money(outTotal, true) : `${done}/${list.length}`;
+  return `<section class="card"><div class="card-head"><h2>${t('fixedPayments')}</h2>${list.length ? `<span class="count">${esc(count)}</span>` : ''}</div>
     ${rows || `<div class="empty"><p>${t('noFixed')}</p><button class="btn primary" data-a="new-rec">${t('addFixed')}</button></div>`}</section>`;
 }
-function budgetRow(c, spent, saving) {
-  const budget = c.budgetCents;
-  const pct = budget ? Math.min(100, (spent / budget) * 100) : spent ? 100 : 0;
-  const over = !saving && budget > 0 && spent > budget;
-  const note = saving
-    ? (spent >= budget ? t('reached') : t('toGo', { v: money(budget - spent) }))
-    : budget === 0 ? '' : over ? t('over', { v: money(spent - budget) }) : t('left', { v: money(budget - spent) });
-  return `<div class="brow" style="--c:${safeColor(c.color)}"><div class="brow-top">${catBubble(c)}<span class="name">${esc(c.name)}</span><span class="amt">${esc(money(spent, true))}${budget ? ` <small>/ ${esc(money(budget, true))}</small>` : ''}</span></div>
-    <div class="bar ${over ? 'over' : ''}"><i style="width:${pct.toFixed(1)}%"></i></div>${note ? `<small class="left ${over ? 'neg' : ''}">${esc(note)}</small>` : ''}</div>`;
+function plannedCard(p) {
+  const list = openPlanned(p);
+  const sum = list.filter((x) => x.kind !== 'income').reduce((a, x) => a + x.amountCents, 0);
+  const rows = list.map((x) => {
+    const c = catOf(x.categoryId);
+    const diff = dayDiff(today(), x.date);
+    const carried = x.date < p.start;
+    const state = carried || diff < 0 ? 'overdue' : diff === 0 ? 'today' : 'later';
+    const when = carried ? t('restant', { d: shortDate(x.date) })
+      : diff < 0 ? t('overdue', { d: shortDate(x.date) })
+        : diff === 0 ? t('dueToday') : diff === 1 ? t('inOneDay') : diff <= 7 ? t('inDays', { n: diff }) : t('dueOn', { d: shortDate(x.date) });
+    const name = x.note || c?.name || t('noCategory');
+    const meta = [x.note && c ? c.name : '', when].filter(Boolean).join(' · ');
+    return `<div class="row">
+      <button class="check" data-a="done-planned" data-id="${esc(x.id)}" aria-label="${esc(name)}" aria-pressed="false"></button>
+      <button class="row-main" data-a="edit-tx" data-id="${esc(x.id)}"><span class="name">${esc(name)}</span><span class="meta ${state}">${esc(meta)}</span></button>
+      <span class="amt ${x.kind}">${x.kind === 'income' ? '+' : ''}${esc(money(x.amountCents))}</span></div>`;
+  }).join('');
+  return `<section class="card"><div class="card-head"><h2>${t('plannedCard')}</h2>${sum ? `<span class="count">${esc(money(sum, true))}</span>` : ''}</div>
+    ${rows || `<p class="note">${t('noPlanned')}</p>`}
+    <button class="link add-planned" data-a="add-planned">+ ${t('addPlanned')}</button></section>`;
 }
-function budgetsCard(p, st) {
-  const exp = cats('expense').filter((c) => !c.archived && (c.budgetCents > 0 || st.byCat.get(c.id)));
-  const sav = cats('saving').filter((c) => !c.archived && (c.budgetCents > 0 || st.byCat.get(c.id)));
+function budgetRow(c, actual, pending, saving) {
+  const budget = c.budgetCents;
+  const total = actual + pending;
+  const scale = Math.max(budget, total, 1);
+  const pa = (actual / scale) * 100;
+  const pp = (pending / scale) * 100;
+  const over = !saving && budget > 0 && total > budget;
+  let note = saving
+    ? (budget && actual >= budget ? t('reached') : budget && total < budget ? t('toGo', { v: money(budget - total) }) : '')
+    : budget === 0 ? '' : over ? t('over', { v: money(total - budget) }) : t('left', { v: money(budget - total) });
+  if (pending) note = [note, t('scheduledPart', { v: money(pending) })].filter(Boolean).join(' · ');
+  return `<div class="brow" style="--c:${safeColor(c.color)}"><div class="brow-top">${catBubble(c)}<span class="name">${esc(c.name)}</span><span class="amt">${esc(money(total, true))}${budget ? ` <small>/ ${esc(money(budget, true))}</small>` : ''}</span></div>
+    <div class="bar ${over ? 'over' : ''}"><i style="width:${pa.toFixed(1)}%"></i>${pp ? `<i class="pend" style="width:${pp.toFixed(1)}%"></i>` : ''}</div>${note ? `<small class="left ${over ? 'neg' : ''}">${esc(note)}</small>` : ''}</div>`;
+}
+function budgetsCard(p, pl) {
+  const actual = pl.st.byCat;
+  const show = (c) => !c.archived && (c.budgetCents > 0 || actual.get(c.id) || pl.pending.get(c.id));
+  const row = (c, saving) => budgetRow(c, actual.get(c.id) || 0, pl.pending.get(c.id) || 0, saving);
+  const exp = cats('expense').filter(show);
+  const sav = cats('saving').filter(show);
   return `<section class="card"><div class="card-head"><h2>${t('budgets')}</h2></div>
-    ${exp.map((c) => budgetRow(c, st.byCat.get(c.id) || 0, false)).join('')}
-    ${sav.length ? `<h3 class="sub-h">${t('savingTargets')}</h3>${sav.map((c) => budgetRow(c, st.byCat.get(c.id) || 0, true)).join('')}` : ''}</section>`;
+    ${exp.map((c) => row(c, false)).join('')}
+    ${sav.length ? `<h3 class="sub-h">${t('savingTargets')}</h3>${sav.map((c) => row(c, true)).join('')}` : ''}</section>`;
 }
 function recentCard() {
-  const list = live('transactions').sort(sortTx).slice(0, 6);
+  const list = live('transactions').filter((x) => !x.planned).sort(sortTx).slice(0, 6);
   return `<section class="card"><div class="card-head"><h2>${t('recent')}</h2></div>
     ${list.length ? `<div>${list.map((x) => txRow(x, true)).join('')}</div><button class="link" data-a="tab" data-v="history">${t('seeAll')}</button>`
       : `<div class="empty"><p>${t('noTx')}</p><button class="btn primary" data-a="add">${t('addFirst')}</button></div>`}</section>`;
 }
 function viewHome() {
   const s = S();
-  const p = periodFor(today());
-  const st = stats(p);
+  const p = ui.homePeriod || periodFor(today());
+  const future = isFuture(p);
+  const pl = plan(p);
   const parts = [];
   if (framed) parts.push(`<p class="note wide">${t('previewNote')}</p>`);
-  if (s.sections.ring) parts.push(heroCard(p, st));
-  if (s.sections.fixed) parts.push(fixedCard(p));
-  if (s.sections.budgets) parts.push(budgetsCard(p, st));
-  if (s.sections.recent) parts.push(recentCard());
-  return `<div class="grid two">${parts.join('')}</div>`;
+  if (s.sections.ring) parts.push(future ? planHero(p, pl) : heroCard(p, pl.st));
+  if (s.sections.fixed) parts.push(fixedCard(p, future));
+  if (s.sections.planned !== false) parts.push(plannedCard(p));
+  if (s.sections.budgets) parts.push(budgetsCard(p, pl));
+  if (s.sections.recent && !future) parts.push(recentCard());
+  return `${switcher(p, 'home-shift', 0, 12)}${future ? `<button class="link back-now" data-a="home-now">${t('backToNow')}</button>` : ''}<div class="grid two">${parts.join('')}</div>`;
 }
 
 /* ---------- history ---------- */
-function switcher(p, action) {
-  const isCurrent = p.start === periodFor(today()).start;
-  return `<div class="switcher"><button class="icon-btn" data-a="${action}" data-v="-1" aria-label="${esc(t('prev'))}">‹</button><h2>${esc(periodLabel(p))}</h2><button class="icon-btn" data-a="${action}" data-v="1" aria-label="${esc(t('next'))}" ${isCurrent ? 'disabled' : ''}>›</button></div>`;
+const monthOffset = (p) => {
+  const a = fromIso(periodFor(today()).start);
+  const b = fromIso(p.start);
+  return (b.getFullYear() - a.getFullYear()) * 12 + b.getMonth() - a.getMonth();
+};
+function switcher(p, action, minOff, maxOff) {
+  const off = monthOffset(p);
+  return `<div class="switcher"><button class="icon-btn" data-a="${action}" data-v="-1" aria-label="${esc(t('prev'))}" ${off <= minOff ? 'disabled' : ''}>‹</button><h2>${esc(periodLabel(p))}</h2><button class="icon-btn" data-a="${action}" data-v="1" aria-label="${esc(t('next'))}" ${off >= maxOff ? 'disabled' : ''}>›</button></div>`;
 }
 function viewHistory() {
   const p = ui.histPeriod || periodFor(today());
   const kinds = ['all', ...KINDS];
   const kindLabel = { all: 'all', expense: 'expenses', income: 'incomes', saving: 'savings' };
-  return `${switcher(p, 'hist-shift')}
+  return `${switcher(p, 'hist-shift', -Infinity, 12)}
     <input class="search" type="search" id="histQ" data-h="q" placeholder="${esc(t('searchPh'))}" value="${esc(ui.histQ)}" autocomplete="off">
     <div class="chips">${kinds.map((k) => `<button class="chip" data-a="hist-kind" data-v="${k}" aria-pressed="${ui.histKind === k}">${t(kindLabel[k])}</button>`).join('')}</div>
     <select class="inp" id="histCat" data-h="cat" style="margin-top:8px"><option value="">${t('allCats')}</option>${cats().map((c) => `<option value="${esc(c.id)}" ${ui.histCat === c.id ? 'selected' : ''}>${esc(`${c.icon} ${c.name}`)}</option>`).join('')}</select>
@@ -790,12 +925,13 @@ function renderHistList() {
   const list = txIn(p).filter((x) => (ui.histKind === 'all' || x.kind === ui.histKind) && (!ui.histCat || x.categoryId === ui.histCat)
     && (!q || `${x.note} ${catOf(x.categoryId)?.name || ''}`.toLowerCase().includes(q))).sort(sortTx);
   if (!list.length) { box.innerHTML = `<div class="card" style="margin-top:12px"><div class="empty"><p>${t('noTx')}</p><button class="btn primary" data-a="add">${t('addFirst')}</button></div></div>`; return; }
-  const spent = list.filter((x) => x.kind === 'expense').reduce((a, x) => a + x.amountCents, 0);
+  const spent = list.filter((x) => x.kind === 'expense' && !x.planned).reduce((a, x) => a + x.amountCents, 0);
+  const plannedSum = list.filter((x) => x.kind !== 'income' && x.planned).reduce((a, x) => a + x.amountCents, 0);
   const groups = new Map();
   list.forEach((x) => { if (!groups.has(x.date)) groups.set(x.date, []); groups.get(x.date).push(x); });
-  box.innerHTML = `<p class="note" style="margin-top:10px">${esc(t('txCount', { n: list.length, v: money(spent) }))}</p>`
+  box.innerHTML = `<p class="note" style="margin-top:10px">${esc(t('txCount', { n: list.length, v: money(spent) }))}${plannedSum ? esc(t('txPlanned', { v: money(plannedSum) })) : ''}</p>`
     + [...groups].map(([d, xs]) => {
-      const daySpent = xs.filter((x) => x.kind === 'expense').reduce((a, x) => a + x.amountCents, 0);
+      const daySpent = xs.filter((x) => x.kind === 'expense' && !x.planned).reduce((a, x) => a + x.amountCents, 0);
       return `<div class="day-h"><span>${esc(longDay(d))}</span><span>${daySpent ? `−${esc(money(daySpent))}` : ''}</span></div><div class="card">${xs.map((x) => txRow(x, false)).join('')}</div>`;
     }).join('');
 }
@@ -840,7 +976,7 @@ function viewSummary() {
     }).join('');
   const fixPct = st.spent ? Math.round((st.fixed / st.spent) * 100) : 0;
   // all months
-  const keys = new Set(live('transactions').map((x) => periodFor(x.date).start));
+  const keys = new Set(live('transactions').filter((x) => !x.planned && x.date <= today()).map((x) => periodFor(x.date).start));
   keys.add(periodFor(today()).start);
   const months = [...keys].sort().reverse().map((k) => {
     const mp = periodFor(k);
@@ -848,9 +984,9 @@ function viewSummary() {
     const r = ms.incomeBase ? Math.round((ms.saved / ms.incomeBase) * 100) : 0;
     return `<button class="mrow" data-a="sum-goto" data-v="${esc(k)}"><span><span class="name">${esc(periodLabel(mp))}</span><span class="meta">${esc(`${t('saved')} ${money(ms.saved, true)} · ${r}%`)}</span></span><span class="amt">−${esc(money(ms.spent, true))}</span><span aria-hidden="true">›</span></button>`;
   }).join('');
-  return `${switcher(p, 'sum-shift')}<div class="grid two">
+  return `${switcher(p, 'sum-shift', -Infinity, 0)}<div class="grid two">
     <section class="card hero wide"><h2 class="finding">${esc(finding)}</h2>${detail ? `<p class="finding-sub">${esc(detail.trim())}</p>` : ''}
-      <div class="stats four"><div class="stat"><span>${t('income')}</span><b>${esc(money(st.incomeBase, true))}</b><small>${st.planned ? t('planned') : '&nbsp;'}</small></div>
+      <div class="stats four"><div class="stat"><span>${t('income')}</span><b>${esc(money(st.incomeBase, true))}</b><small>${st.incomeExpected ? t('planned') : '&nbsp;'}</small></div>
       <div class="stat"><span>${t('expenses')}</span><b>${esc(money(st.spent, true))}</b><small>${esc(t('ofBudget', { v: money(st.budgetTotal, true) }))}</small></div>
       <div class="stat"><span>${t('savings')}</span><b>${esc(money(st.saved, true))}</b><small>&nbsp;</small></div>
       <div class="stat"><span>${t('savingsRate')}</span><b>${rate}%</b><small>${esc(t('targetOnly', { t: S().savingsTargetPct }))}</small></div></div></section>
@@ -915,7 +1051,7 @@ function viewPrefs() {
     <label class="field"><span>${t('periodStart')}</span><select data-setting="periodStartDay" data-type="int">${Array.from({ length: 28 }, (_, i) => `<option value="${i + 1}" ${s.periodStartDay === i + 1 ? 'selected' : ''}>${esc(t('dayN', { n: i + 1 }))}</option>`).join('')}</select></label>
     <label class="field"><span>${t('currency')}</span><select data-setting="currency">${['RON', 'EUR', 'USD', 'GBP', 'CHF'].map((c) => `<option ${s.currency === c ? 'selected' : ''}>${c}</option>`).join('')}</select></label>
   </section>
-  <section class="card"><div class="card-head"><h2>${t('homeSections')}</h2></div>${sec('ring', 'secRing')}${sec('fixed', 'secFixed')}${sec('budgets', 'secBudgets')}${sec('recent', 'secRecent')}</section>
+  <section class="card"><div class="card-head"><h2>${t('homeSections')}</h2></div>${sec('ring', 'secRing')}${sec('fixed', 'secFixed')}${sec('planned', 'secPlanned')}${sec('budgets', 'secBudgets')}${sec('recent', 'secRecent')}</section>
   <section class="card"><div class="card-head"><h2>${t('categories')}</h2></div>${catRows}<div class="btns"><button class="btn primary" data-a="new-cat">+ ${t('newCategory')}</button></div></section>
   <section class="card"><div class="card-head"><h2>${t('fixedList')}</h2></div>${recRows || `<p class="note">${t('noFixed')}</p>`}<div class="btns"><button class="btn primary" data-a="new-rec">+ ${t('newFixed')}</button><button class="btn" data-a="export-ics">${t('toCalendar')}</button></div></section>
   <section class="card" id="syncCard"><div class="card-head"><h2>${t('sync')}</h2></div><div id="syncBox"></div></section>
@@ -941,6 +1077,7 @@ function render() {
 /* ---------- sheets ---------- */
 function openSheet(type, draft) {
   ui.sheet = { type, draft };
+  $('#toast').hidden = true;
   $('#sheetWrap').hidden = false;
   document.body.style.overflow = 'hidden';
   renderSheet();
@@ -961,13 +1098,14 @@ function renderSheet() {
   if (sh.type === 'tx') {
     const list = pickableCats(d.kind);
     if (d.categoryId && !list.some((c) => c.id === d.categoryId) && catOf(d.categoryId)?.kind === d.kind) list.push(catOf(d.categoryId));
-    html = `<h2 id="sheetTitle">${t(d.id ? 'editTx' : 'newTx')}</h2>
+    html = `<h2 id="sheetTitle">${t(d.id ? 'editTx' : d.planned ? 'newPlanned' : 'newTx')}</h2>
       <div class="seg">${KINDS.map((k) => `<button data-a="tx-kind" data-v="${k}" aria-pressed="${d.kind === k}">${t(k)}</button>`).join('')}</div>
       <label class="amount-field"><input id="txAmount" data-f="amount" inputmode="decimal" placeholder="0" autocomplete="off" value="${esc(d.amount)}" aria-label="${esc(t('amount'))}" data-autofocus><span>${esc(S().currency === 'RON' ? 'lei' : S().currency)}</span></label>
       <p class="err" id="sheetErr"></p>
       <div class="cat-grid">${list.length ? list.map((c) => `<button class="cat-pick" style="--c:${safeColor(c.color)}" data-a="tx-cat" data-id="${esc(c.id)}" aria-pressed="${d.categoryId === c.id}"><b>${esc(c.icon)}</b>${esc(c.name)}</button>`).join('') : `<p class="note">${t('noCatsKind')}</p>`}</div>
       <div class="date-row"><label class="field"><span>${t('date')}</span><input type="date" data-f="date" value="${esc(d.date)}"></label><div class="quick"><button class="btn" data-a="tx-date" data-v="0">${t('today')}</button><button class="btn" data-a="tx-date" data-v="-1">${t('yesterday')}</button></div></div>
       <label class="field"><span>${t('note')}</span><input data-f="note" maxlength="140" value="${esc(d.note)}" placeholder="${esc(t('notePh'))}"></label>
+      <label class="toggle" style="margin-top:8px"><span>${t('plannedToggle')}</span><input type="checkbox" switch data-f="planned" ${d.planned ? 'checked' : ''}></label>
       <div class="actions">${d.id ? `<button class="btn danger" data-a="tx-delete">${t('delete')}</button>` : ''}<button class="btn primary" data-a="tx-save">${t('save')}</button></div>`;
   } else if (sh.type === 'cat') {
     html = `<h2 id="sheetTitle">${t(d.id ? 'editCategory' : 'newCategory')}</h2>
@@ -999,9 +1137,28 @@ function renderSheet() {
 }
 const sheetErr = (msg) => { const e = $('#sheetErr'); if (e) e.textContent = msg; };
 
-function openTx(x) {
-  if (x) openSheet('tx', { id: x.id, kind: x.kind, amount: moneyInput(x.amountCents), categoryId: x.categoryId, date: x.date, note: x.note || '', recurringId: x.recurringId || null });
-  else openSheet('tx', { id: null, kind: 'expense', amount: '', categoryId: pickableCats('expense')[0]?.id || null, date: today(), note: '', recurringId: null });
+function openTx(x, preset) {
+  if (x) openSheet('tx', { id: x.id, kind: x.kind, amount: moneyInput(x.amountCents), categoryId: x.categoryId, date: x.date, note: x.note || '', recurringId: x.recurringId || null, planned: Boolean(x.planned) });
+  else openSheet('tx', { id: null, kind: 'expense', amount: '', categoryId: pickableCats('expense')[0]?.id || null, date: today(), note: '', recurringId: null, planned: false, ...(preset || {}) });
+}
+// New items added while looking at a future month are planned for that month.
+function addPreset() {
+  const p = ui.tab === 'home' ? ui.homePeriod : ui.tab === 'history' ? ui.histPeriod : null;
+  return p && isFuture(p) ? { planned: true, date: p.start } : {};
+}
+function plannedPreset() {
+  const p = ui.homePeriod || periodFor(today());
+  if (isFuture(p)) return { planned: true, date: p.start };
+  const tomorrow = iso(addDays(new Date(), 1));
+  return { planned: true, date: tomorrow <= p.end ? tomorrow : today() };
+}
+function donePlanned(id) {
+  const x = get('transactions', id);
+  if (!x) return;
+  const before = { planned: true, date: x.date };
+  put('transactions', { ...x, planned: false, date: x.date > today() ? today() : x.date });
+  render();
+  toast(t('doneToast'), t('undo'), () => { put('transactions', { ...get('transactions', id), ...before }); render(); });
 }
 function saveTx() {
   const d = ui.sheet.draft;
@@ -1009,7 +1166,7 @@ function saveTx() {
   if (!(cents > 0)) return sheetErr(t('errAmount'));
   if (!d.categoryId) return sheetErr(t('errCategory'));
   const prev = d.id ? get('transactions', d.id) : null;
-  put('transactions', { ...(prev || {}), id: d.id || uid(), kind: d.kind, amountCents: cents, categoryId: d.categoryId, date: d.date || today(), note: d.note.trim(), recurringId: d.recurringId, deleted: false });
+  put('transactions', { ...(prev || {}), id: d.id || uid(), kind: d.kind, amountCents: cents, categoryId: d.categoryId, date: d.date || today(), note: d.note.trim(), recurringId: d.recurringId, planned: Boolean(d.planned), deleted: false });
   closeSheet();
   toast(t('savedToast'));
 }
@@ -1026,7 +1183,7 @@ function payRecurring(id) {
   const st = recStatus(r, p);
   if (st.state === 'paid') { openTx(st.paidTx); return; }
   const kind = catOf(r.categoryId)?.kind || 'expense';
-  const x = put('transactions', { id: uid(), kind, amountCents: r.amountCents, categoryId: r.categoryId, date: today(), note: '', recurringId: r.id, deleted: false });
+  const x = put('transactions', { id: uid(), kind, amountCents: r.amountCents, categoryId: r.categoryId, date: today(), note: '', recurringId: r.id, planned: false, deleted: false });
   render();
   toast(t('markedPaid', { n: r.name }), t('undo'), () => { put('transactions', { ...get('transactions', x.id), deleted: true }); render(); });
 }
@@ -1086,8 +1243,8 @@ function csvFor(list) {
   const sep = S().csvSep === ';' ? ';' : ',';
   const cell = (v) => { const s = String(v ?? ''); return /[",;\n\r]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s; };
   const amount = (c) => (sep === ';' ? (c / 100).toFixed(2).replace('.', ',') : (c / 100).toFixed(2));
-  const head = ['date', 'type', 'category', 'amount', 'currency', 'note', 'fixed_payment'];
-  const lines = list.sort((a, b) => (a.date < b.date ? -1 : a.date > b.date ? 1 : 0)).map((x) => [x.date, x.kind, catOf(x.categoryId)?.name || '', amount(x.amountCents), S().currency, x.note, x.recurringId ? get('recurring', x.recurringId)?.name || 'yes' : ''].map(cell).join(sep));
+  const head = ['date', 'type', 'category', 'amount', 'currency', 'note', 'fixed_payment', 'status'];
+  const lines = list.sort((a, b) => (a.date < b.date ? -1 : a.date > b.date ? 1 : 0)).map((x) => [x.date, x.kind, catOf(x.categoryId)?.name || '', amount(x.amountCents), S().currency, x.note, x.recurringId ? get('recurring', x.recurringId)?.name || 'yes' : '', x.planned ? 'planned' : 'done'].map(cell).join(sep));
   return `﻿${[head.join(sep), ...lines].join('\r\n')}`;
 }
 function exportCsv(scope) {
@@ -1158,7 +1315,11 @@ document.addEventListener('click', (e) => {
   const d = ui.sheet?.draft;
   switch (a) {
     case 'tab': ui.tab = v; if (v === 'summary') ui.sumPeriod = null; render(); window.scrollTo(0, 0); break;
-    case 'add': openTx(null); break;
+    case 'add': openTx(null, addPreset()); break;
+    case 'add-planned': openTx(null, plannedPreset()); break;
+    case 'done-planned': donePlanned(id); break;
+    case 'home-shift': { const np = shiftPeriod(ui.homePeriod || periodFor(today()), Number(v)); ui.homePeriod = isFuture(np) ? np : null; render(); break; }
+    case 'home-now': ui.homePeriod = null; render(); break;
     case 'edit-tx': { const x = get('transactions', id); if (x) openTx(x); break; }
     case 'pay': payRecurring(id); break;
     case 'open-rec': { const r = get('recurring', id); openSheet('rec', { id: r.id, name: r.name, amount: moneyInput(r.amountCents), categoryId: r.categoryId, day: r.day || '', active: r.active }); break; }
@@ -1211,6 +1372,11 @@ document.addEventListener('input', (e) => {
   const el = e.target;
   if (el.dataset.f && ui.sheet) {
     ui.sheet.draft[el.dataset.f] = el.type === 'checkbox' ? el.checked : el.value;
+    if (el.dataset.f === 'date' && el.value > today() && !ui.sheet.draft.planned) {
+      ui.sheet.draft.planned = true;
+      const cb = $('#sheetBody [data-f=planned]');
+      if (cb) cb.checked = true;
+    }
     if (el.dataset.f === 'color' || el.dataset.f === 'icon') { const b = el.closest('.sheet').querySelector('.set-line .em'); if (b) { b.style.setProperty('--c', safeColor(ui.sheet.draft.color)); b.textContent = ui.sheet.draft.icon || '·'; } }
     sheetErr('');
     return;
@@ -1230,7 +1396,7 @@ document.addEventListener('change', (e) => {
   const type = el.dataset.type;
   if (type === 'money') { const c = parseMoney(el.value); if (Number.isNaN(c)) return; setSetting(el.dataset.setting, c); }
   else setSetting(el.dataset.setting, type === 'int' ? Number(el.value) : el.value);
-  if (el.dataset.setting === 'periodStartDay') { ui.histPeriod = null; ui.sumPeriod = null; }
+  if (el.dataset.setting === 'periodStartDay') { ui.homePeriod = null; ui.histPeriod = null; ui.sumPeriod = null; }
   render();
 });
 $('#importFile').addEventListener('change', async (e) => {

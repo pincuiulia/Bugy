@@ -26,6 +26,7 @@ create table if not exists transactions (
   occurred_on  date not null,
   note         text not null default '',
   recurring_id text,
+  planned      boolean not null default false,
   deleted      boolean not null default false,
   updated_at   bigint not null,
   synced_at    timestamptz not null default now()
