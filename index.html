@@ -31,9 +31,17 @@ button{cursor:pointer;background:none;border:0;padding:0}
 :focus-visible{outline:3px solid color-mix(in srgb,var(--accent) 80%,var(--ink));outline-offset:2px;border-radius:10px}
 h1,h2,h3,p{margin:0}
 .top{position:sticky;top:0;z-index:5;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:calc(env(safe-area-inset-top,0px) + 12px) max(16px,env(safe-area-inset-right,0px)) 10px max(16px,env(safe-area-inset-left,0px));background:color-mix(in srgb,var(--bg) 86%,transparent);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px)}
-.brand{display:flex;align-items:center;gap:10px}
+.brand{display:flex;align-items:center;gap:10px;min-width:0}
+.top-right{display:flex;align-items:center;gap:8px;flex:none}
+.bal-pill{display:inline-flex;align-items:center;gap:6px;min-height:40px;padding:0 14px;border-radius:999px;background:var(--accent);color:var(--on);font-weight:900;font-size:16px;white-space:nowrap;font-variant-numeric:tabular-nums}
+.bal-pill svg{width:18px;height:18px;flex:none;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.bal-pill .bal-label{font-size:13px;font-weight:800;opacity:.75}
+.bal-pill.neg{background:var(--danger);color:#fff}
+.bal-pill.unset{background:var(--surface);color:var(--ink);border:1px dashed color-mix(in srgb,var(--accent) 70%,var(--ink));font-size:14px}
+.bal-big{font-size:clamp(34px,10vw,48px);line-height:1.05;font-weight:900;letter-spacing:-.02em;font-variant-numeric:tabular-nums;margin:4px 0 6px}
 .brand svg{width:34px;height:34px;flex:none}
-.brand h1{font-size:28px;line-height:1.05;font-weight:900;letter-spacing:-.02em}
+.brand h1{font-size:28px;line-height:1.05;font-weight:900;letter-spacing:-.02em;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+@media(max-width:520px){.brand h1{font-size:24px}.sync-text{display:none}#syncPill{padding:0 12px;min-height:40px}.bal-pill .bal-label{display:none}}
 .pill-btn{display:inline-flex;align-items:center;gap:7px;min-height:36px;padding:0 13px;border-radius:999px;background:var(--surface);border:1px solid var(--line);font-size:14px;font-weight:700;white-space:nowrap}
 .dot{width:9px;height:9px;border-radius:50%;background:var(--muted)}
 .dot.ok{background:var(--good)}.dot.syncing{background:var(--a2);animation:pulse 1s infinite alternate}.dot.error,.dot.auth{background:var(--danger)}.dot.offline,.dot.nokey,.dot.unconfigured{background:var(--a4)}
@@ -205,7 +213,10 @@ textarea.out{width:100%;min-height:220px;border-radius:14px;border:1px solid var
     <svg viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="21" r="16" fill="var(--a4)"/><circle cx="20" cy="19" r="16" fill="var(--accent)"/><circle cx="20" cy="19" r="11" fill="none" stroke="var(--surface)" stroke-width="2.5" stroke-dasharray="3 3.2"/><path d="M15.5 19.5l3 3 6-6.5" fill="none" stroke="var(--on)" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/><circle cx="33" cy="7" r="3" fill="var(--a3)"/></svg>
     <h1 id="title">Bugy</h1>
   </div>
-  <button class="pill-btn" id="syncPill" data-a="goto-sync"><span class="dot" id="syncDot"></span><span id="syncText">Local</span></button>
+  <div class="top-right">
+    <button class="bal-pill" id="balPill" data-a="open-balance"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7.5A2.5 2.5 0 0 1 6.5 5H18v4"/><path d="M4 7.5V17a2 2 0 0 0 2 2h14v-5"/><path d="M15 12.5h6v3h-6a1.5 1.5 0 0 1 0-3z"/></svg><span class="bal-label" id="balLabel"></span><span id="balValue"></span></button>
+    <button class="pill-btn" id="syncPill" data-a="goto-sync"><span class="dot" id="syncDot"></span><span id="syncText" class="sync-text">Local</span></button>
+  </div>
 </header>
 <main id="view"></main>
 <nav class="tabs" aria-label="Navigare">
@@ -286,6 +297,9 @@ const I18N = {
     resetAll: 'Resetează tot', resetMsg: 'Șterge toate tranzacțiile, categoriile, plățile fixe, soldul și setările, de pe server și de pe toate dispozitivele. Nu se poate anula.',
     resetDefaults: 'Ca la prima instalare', resetEmpty: 'Complet goală', resetDone: 'Aplicația a fost resetată', resetFailed: 'Resetarea n-a mers. Încearcă din nou.',
     noCatsYet: 'Nu ai categorii încă. Adaugă una ca să poți înregistra cheltuieli.', addCategory: 'Adaugă o categorie',
+    balanceShort: 'Sold', setBalanceShort: 'Setează soldul', balSheetTitle: 'Sold în cont acum', balFix: 'Cât îți arată banca',
+    balFixHint: 'Dacă diferă de ce calculează aplicația, scrie suma din bancă și soldul se corectează.', balNext: 'Din care {v} sunt pentru {m}.',
+    balUnsetHint: 'Bifează întâi ce ai primit și plătit deja luna asta, apoi scrie cât îți arată banca.', syncStatus: 'Sincronizare: {s}',
     genToken: 'Generează cheia APP_TOKEN', regenToken: 'Generează altă cheie', yourToken: 'Cheia ta',
     genTokenHint: 'Copiaz-o în Vercel, la Settings → Environment Variables, cu numele APP_TOKEN, apoi fă Redeploy. Salveaz-o și în aplicația Parole, ca s-o ai pe telefon.',
     stLocal: 'Local', stNokey: 'Fără cheie', stSyncing: 'Se sincronizează', stOk: 'Sincronizat', stError: 'Eroare', stOffline: 'Offline', stAuth: 'Cheie greșită', stUnconfigured: 'Neconfigurat',
@@ -340,6 +354,9 @@ const I18N = {
     resetAll: 'Reset everything', resetMsg: 'Deletes all transactions, categories, fixed payments, balance and settings, on the server and on every device. This cannot be undone.',
     resetDefaults: 'Like a fresh install', resetEmpty: 'Completely empty', resetDone: 'The app was reset', resetFailed: 'The reset failed. Try again.',
     noCatsYet: 'You have no categories yet. Add one to start recording.', addCategory: 'Add a category',
+    balanceShort: 'Balance', setBalanceShort: 'Set balance', balSheetTitle: 'Account balance now', balFix: 'What your bank shows',
+    balFixHint: 'If it differs from what the app calculates, enter the bank amount and the balance is corrected.', balNext: 'Of which {v} is for {m}.',
+    balUnsetHint: 'First check off what you already received and paid this month, then enter what your bank shows.', syncStatus: 'Sync: {s}',
     genToken: 'Generate APP_TOKEN key', regenToken: 'Generate a new key', yourToken: 'Your key',
     genTokenHint: 'Paste it in Vercel under Settings → Environment Variables as APP_TOKEN, then Redeploy. Save it in your Passwords app too, so it is on your phone.',
     stLocal: 'Local', stNokey: 'No key', stSyncing: 'Syncing', stOk: 'Synced', stError: 'Error', stOffline: 'Offline', stAuth: 'Wrong key', stUnconfigured: 'Not set up',
@@ -509,7 +526,21 @@ function loadDb() {
 }
 let db;
 const S = () => db.settings.data;
-const persist = () => storageSet(STORE_KEY, JSON.stringify(db));
+function persist() {
+  storageSet(STORE_KEY, JSON.stringify(db));
+  updateBalancePill();
+}
+function updateBalancePill() {
+  const pill = document.getElementById('balPill');
+  if (!pill || !db) return;
+  const set = Boolean(S().openingDate);
+  const bal = balanceNow();
+  pill.classList.toggle('unset', !set);
+  pill.classList.toggle('neg', set && bal < 0);
+  $('#balLabel').textContent = set ? t('balanceShort') : '';
+  $('#balValue').textContent = set ? money(bal) : t('setBalanceShort');
+  pill.setAttribute('aria-label', set ? `${t('balSheetTitle')}: ${money(bal)}` : t('setBalanceShort'));
+}
 
 /* ---------- dates and money ---------- */
 const pad = (n) => String(n).padStart(2, '0');
@@ -748,6 +779,7 @@ function setSyncState(state) {
   const map = { local: 'stLocal', nokey: 'stNokey', syncing: 'stSyncing', ok: 'stOk', error: 'stError', offline: 'stOffline', auth: 'stAuth', unconfigured: 'stUnconfigured' };
   $('#syncDot').className = `dot ${state}`;
   $('#syncText').textContent = t(map[state] || 'stLocal');
+  $('#syncPill').setAttribute('aria-label', t('syncStatus', { s: t(map[state] || 'stLocal') }));
   if (ui.tab === 'prefs') renderSyncBox();
 }
 async function detectServer() {
@@ -935,7 +967,7 @@ function heroCard(p, pl, open) {
   const perDay = Math.max(0, Math.floor((remaining - reserved) / daysLeft / 100) * 100);
   const sub = daysLeft > 1 ? t('perDay', { v: money(perDay, true), d: daysLeft }) : t('perDayLast', { v: money(perDay, true) });
   const rate = st.incomeBase ? Math.round((st.saved / st.incomeBase) * 100) : 0;
-  const foot = [S().openingDate ? t('inAccount', { v: money(balanceNow(), true) }) : '', nextLine(p, st)].filter(Boolean).join(' · ');
+  const foot = nextLine(p, st);
   return `<section class="card hero wide">
     <div class="hero-main"><div>
       <p class="label">${t('leftThisMonth')}</p>
@@ -1265,6 +1297,7 @@ function render() {
   else if (ui.tab === 'summary') v.innerHTML = viewSummary();
   else { v.innerHTML = viewPrefs(); renderSyncBox(); }
   document.querySelectorAll('.tab').forEach((b) => b.setAttribute('aria-current', b.dataset.v === ui.tab ? 'page' : 'false'));
+  updateBalancePill();
 }
 
 /* ---------- sheets ---------- */
@@ -1332,6 +1365,16 @@ function renderSheet() {
       <label class="field"><span>${t('dateThisMonth')}</span><input type="date" data-f="date" value="${esc(d.date)}"></label>
       <label class="toggle"><span>${t('skipThisMonth')}</span><input type="checkbox" switch data-f="skip" ${d.skip ? 'checked' : ''}></label>
       <div class="actions"><button class="btn" data-a="recm-standard">${t('editStandard')}</button>${d.custom ? `<button class="btn" data-a="recm-reset">${t('resetMonth')}</button>` : ''}<button class="btn primary" data-a="recm-save">${t('save')}</button></div>`;
+  } else if (sh.type === 'bal') {
+    const set = Boolean(S().openingDate);
+    const cur = periodFor(today());
+    const next = stats(cur).incomeNext;
+    html = `<h2 id="sheetTitle">${t('balSheetTitle')}</h2>
+      ${set ? `<p class="bal-big ${balanceNow() < 0 ? 'neg' : ''}">${esc(money(balanceNow()))}</p>${next ? `<p class="note">${esc(t('balNext', { v: money(next, true), m: monthName(shiftPeriod(cur, 1)) }))}</p>` : ''}` : `<p class="note">${t('balUnsetHint')}</p>`}
+      <p class="err" id="sheetErr"></p>
+      <label class="field"><span>${t('balFix')}</span><input id="balSheetInput" data-f="amount" inputmode="decimal" autocomplete="off" placeholder="0" value="${esc(d.amount)}" data-autofocus></label>
+      ${set ? `<p class="note">${t('balFixHint')}</p>` : ''}
+      <div class="actions"><button class="btn" data-a="sheet-close">${t('cancel')}</button><button class="btn primary" data-a="bal-save">${t('save')}</button></div>`;
   } else if (sh.type === 'reset') {
     html = `<h2 id="sheetTitle">${t('resetAll')}</h2><p>${t('resetMsg')}</p>
       <div class="actions"><button class="btn" data-a="sheet-close">${t('cancel')}</button><button class="btn danger" data-a="reset-do" data-v="defaults">${t('resetDefaults')}</button><button class="btn primary danger" data-a="reset-do" data-v="empty">${t('resetEmpty')}</button></div>`;
@@ -1611,6 +1654,16 @@ document.addEventListener('click', (e) => {
     case 'wipe': openSheet('confirm', { title: t('wipeLocal'), message: t('wipeMsg'), ok: t('wipeOk'), action: 'wipe' }); break;
     case 'confirm-ok': if (d?.action === 'wipe') { const keep = { epoch: S().epoch, seed: S().seed !== false }; storageDel(STORE_KEY); db = freshDb(keep); if (framed) db.transactions = []; persist(); applyTheme(); closeSheet(); syncNow(true); } break;
     case 'reset-all': openSheet('reset', {}); break;
+    case 'open-balance': openSheet('bal', { amount: '' }); break;
+    case 'bal-save': {
+      const raw = String(d.amount || '').trim();
+      const cents = parseMoney(raw.replace(/^[-−]/, ''));
+      if (Number.isNaN(cents)) { sheetErr(t('errAmount')); break; }
+      setOpening(/^[-−]/.test(raw) ? -cents : cents);
+      closeSheet();
+      toast(t('savedToast'));
+      break;
+    }
     case 'reset-do': resetAll(v); break;
     case 'sheet-close': closeSheet(); break;
     case 'tx-kind': d.kind = v; d.categoryId = pickableCats(v)[0]?.id || null; renderSheet(); break;
