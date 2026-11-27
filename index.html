@@ -297,6 +297,9 @@ const I18N = {
     resetAll: 'Resetează tot', resetMsg: 'Șterge toate tranzacțiile, categoriile, plățile fixe, soldul și setările, de pe server și de pe toate dispozitivele. Nu se poate anula.',
     resetDefaults: 'Ca la prima instalare', resetEmpty: 'Complet goală', resetDone: 'Aplicația a fost resetată', resetFailed: 'Resetarea n-a mers. Încearcă din nou.',
     noCatsYet: 'Nu ai categorii încă. Adaugă una ca să poți înregistra cheltuieli.', addCategory: 'Adaugă o categorie',
+    incomeCard: 'Venituri', noIncome: 'Niciun venit adăugat încă.', addFixedIncome: 'Venit fix', addPlannedIncome: 'Venit planificat', secIncome: 'Venituri',
+    fixedToggle: 'Plată fixă, se repetă lunar', fixedIncomeToggle: 'Venit fix, se repetă lunar', fixedHint: 'Apare în fiecare lună pe {d}.',
+    fixedLinked: 'Face parte din plata fixă „{n}”.', fixedCreated: 'Adăugat la plățile fixe',
     includeThisMonth: 'Se plătește și în {m}', includeHint: 'Pornește doar dacă mai ai de plătit-o în {m}. Oprit, plata începe de luna viitoare și nu scade nimic din luna asta.',
     balanceShort: 'Sold', setBalanceShort: 'Setează soldul', balSheetTitle: 'Sold în cont acum', balFix: 'Cât îți arată banca',
     balFixHint: 'Dacă diferă de ce calculează aplicația, scrie suma din bancă și soldul se corectează.', balNext: 'Din care {v} sunt pentru {m}.',
@@ -355,6 +358,9 @@ const I18N = {
     resetAll: 'Reset everything', resetMsg: 'Deletes all transactions, categories, fixed payments, balance and settings, on the server and on every device. This cannot be undone.',
     resetDefaults: 'Like a fresh install', resetEmpty: 'Completely empty', resetDone: 'The app was reset', resetFailed: 'The reset failed. Try again.',
     noCatsYet: 'You have no categories yet. Add one to start recording.', addCategory: 'Add a category',
+    incomeCard: 'Income', noIncome: 'No income added yet.', addFixedIncome: 'Fixed income', addPlannedIncome: 'Planned income', secIncome: 'Income',
+    fixedToggle: 'Fixed payment, repeats monthly', fixedIncomeToggle: 'Fixed income, repeats monthly', fixedHint: 'Shows every month on the {d}.',
+    fixedLinked: 'Part of the fixed payment "{n}".', fixedCreated: 'Added to fixed payments',
     includeThisMonth: 'Also due in {m}', includeHint: 'Turn on only if you still have to pay it in {m}. Off, it starts next month and takes nothing from this month.',
     balanceShort: 'Balance', setBalanceShort: 'Set balance', balSheetTitle: 'Account balance now', balFix: 'What your bank shows',
     balFixHint: 'If it differs from what the app calculates, enter the bank amount and the balance is corrected.', balNext: 'Of which {v} is for {m}.',
@@ -423,7 +429,7 @@ function applyTheme() {
 const DEFAULT_SETTINGS = {
   theme: 'bubblegum', accent: '', mode: 'auto', radius: 22, glow: 55, font: 'rounded', density: 'cozy', lang: 'ro',
   currency: 'RON', incomeCents: 600000, savingsTargetPct: 30, periodStartDay: 1, csvSep: ',', openingBalanceCents: 0, openingDate: '',
-  sections: { ring: true, fixed: true, planned: true, budgets: true, recent: true },
+  sections: { ring: true, income: true, fixed: true, planned: true, budgets: true, recent: true },
 };
 function storageGet(k) { try { return localStorage.getItem(k); } catch { return null; } }
 function storageSet(k, v) { try { localStorage.setItem(k, v); return true; } catch { return false; } }
@@ -1005,56 +1011,72 @@ function planHero(p, pl, open) {
       <div class="stat"><span>${t('plannedSavings')}</span><b>${esc(money(pl.savings, true))}</b><small>${esc(ofInc(pl.savings))}</small></div>
     </div>${foot ? `<p class="next-line">${esc(foot)}</p>` : ''}</section>`;
 }
-function fixedCard(p, future) {
-  const list = recs().map((r) => ({ r, s: recStatus(r, p), kind: recKind(r) }));
-  const order = { overdue: 0, today: 1, soon: 2, later: 3, noday: 4, paid: 5, skipped: 6 };
-  list.sort((a, b) => order[a.s.state] - order[b.s.state] || (a.s.due || '9').localeCompare(b.s.due || '9'));
-  const active = list.filter((x) => x.s.state !== 'skipped');
-  const done = active.filter((x) => x.s.state === 'paid').length;
-  const outTotal = active.filter((x) => x.kind !== 'income').reduce((a, x) => a + x.s.amountCents, 0);
-  const rows = list.map(({ r, s: rs, kind }) => {
-    const paid = rs.state === 'paid';
-    const skipped = rs.state === 'skipped';
-    const amount = paid ? rs.paidTx.amountCents : rs.amountCents;
-    const when = paid ? t(kind === 'income' ? 'receivedOn' : 'paidOn', { d: shortDate(rs.paidTx.date) })
-      : skipped ? t('skipped')
-        : rs.state === 'overdue' ? t('overdue', { d: shortDate(rs.due) })
-          : rs.state === 'today' ? t('dueToday')
-            : rs.state === 'noday' ? t('pickDay')
-              : rs.diff === 1 ? t('inOneDay') : rs.state === 'soon' ? t('inDays', { n: rs.diff }) : t('dueOn', { d: shortDate(rs.due) });
-    const extra = [rs.custom && !skipped && !paid ? t('customMonth') : '', kind === 'income' && r.forNext ? t('forNextTag') : ''].filter(Boolean);
-    return `<div class="row ${paid ? 'paid' : ''}">
+const recOrder = { overdue: 0, today: 1, soon: 2, later: 3, noday: 4, paid: 5, skipped: 6 };
+function fixedRow(r, rs, kind, future) {
+  const paid = rs.state === 'paid';
+  const skipped = rs.state === 'skipped';
+  const amount = paid ? rs.paidTx.amountCents : rs.amountCents;
+  const when = paid ? t(kind === 'income' ? 'receivedOn' : 'paidOn', { d: shortDate(rs.paidTx.date) })
+    : skipped ? t('skipped')
+      : rs.state === 'overdue' ? t('overdue', { d: shortDate(rs.due) })
+        : rs.state === 'today' ? t('dueToday')
+          : rs.state === 'noday' ? t('pickDay')
+            : rs.diff === 1 ? t('inOneDay') : rs.state === 'soon' ? t('inDays', { n: rs.diff }) : t('dueOn', { d: shortDate(rs.due) });
+  const extra = [rs.custom && !skipped && !paid ? t('customMonth') : '', kind === 'income' && r.forNext ? t('forNextTag') : ''].filter(Boolean);
+  return `<div class="row ${paid ? 'paid' : ''}">
       <button class="check ${paid ? 'on' : ''}" data-a="pay" data-id="${esc(r.id)}" aria-label="${esc(r.name)}" aria-pressed="${paid}" ${future || skipped ? 'disabled' : ''}>${paid ? ICON_CHECK : ''}</button>
       <button class="row-main" data-a="${paid ? 'edit-tx' : 'open-recm'}" data-id="${esc(paid ? rs.paidTx.id : r.id)}"><span class="name">${esc(r.name)}</span><span class="meta ${rs.state}">${esc([when, ...extra].join(' · '))}</span></button>
-      <span class="amt ${kind}${skipped ? ' skipped' : ''}">${esc(money(amount))}</span></div>`;
-  }).join('');
-  const count = future ? money(outTotal, true) : `${done}/${active.length}`;
-  return `<section class="card"><div class="card-head"><h2>${t('fixedPayments')}</h2>${list.length ? `<span class="count">${esc(count)}</span>` : ''}</div>
-    ${rows || `<div class="empty"><p>${t('noFixed')}</p><button class="btn primary" data-a="new-rec">${t('addFixed')}</button></div>`}</section>`;
+      <span class="amt ${kind}${skipped ? ' skipped' : ''}">${kind === 'income' ? '+' : ''}${esc(money(amount))}</span></div>`;
 }
-function plannedCard(p) {
-  const list = planItems(p);
-  const sum = sumCents(list.filter((x) => x.planned && x.kind !== 'income'));
-  const rows = list.map((x) => {
-    const c = catOf(x.categoryId);
-    const name = x.note || c?.name || t('noCategory');
-    let state = 'paid';
-    let when = t(x.kind === 'income' ? 'receivedOn' : 'paidOn', { d: shortDate(x.date) });
-    if (x.planned) {
-      const diff = dayDiff(today(), x.date);
-      const carried = x.date < p.start;
-      state = carried || diff < 0 ? 'overdue' : diff === 0 ? 'today' : 'later';
-      when = carried ? t('restant', { d: shortDate(x.date) })
-        : diff < 0 ? t('overdue', { d: shortDate(x.date) })
-          : diff === 0 ? t('dueToday') : diff === 1 ? t('inOneDay') : diff <= 7 ? t('inDays', { n: diff }) : t('dueOn', { d: shortDate(x.date) });
-    }
-    const meta = [x.note && c ? c.name : '', when, x.forNext ? t('forNextTag') : ''].filter(Boolean).join(' · ');
-    const done = !x.planned;
-    return `<div class="row ${done ? 'paid' : ''}">
+function plannedRow(x, p) {
+  const c = catOf(x.categoryId);
+  const name = x.note || c?.name || t('noCategory');
+  let state = 'paid';
+  let when = t(x.kind === 'income' ? 'receivedOn' : 'paidOn', { d: shortDate(x.date) });
+  if (x.planned) {
+    const diff = dayDiff(today(), x.date);
+    const carried = x.date < p.start;
+    state = carried || diff < 0 ? 'overdue' : diff === 0 ? 'today' : 'later';
+    when = carried ? t('restant', { d: shortDate(x.date) })
+      : diff < 0 ? t('overdue', { d: shortDate(x.date) })
+        : diff === 0 ? t('dueToday') : diff === 1 ? t('inOneDay') : diff <= 7 ? t('inDays', { n: diff }) : t('dueOn', { d: shortDate(x.date) });
+  }
+  const meta = [x.note && c ? c.name : '', when, x.forNext ? t('forNextTag') : ''].filter(Boolean).join(' · ');
+  const done = !x.planned;
+  return `<div class="row ${done ? 'paid' : ''}">
       <button class="check ${done ? 'on' : ''}" data-a="toggle-planned" data-id="${esc(x.id)}" aria-label="${esc(name)}" aria-pressed="${done}">${done ? ICON_CHECK : ''}</button>
       <button class="row-main" data-a="edit-tx" data-id="${esc(x.id)}"><span class="name">${esc(name)}</span><span class="meta ${state}">${esc(meta)}</span></button>
       <span class="amt ${x.kind}">${x.kind === 'income' ? '+' : ''}${esc(money(x.amountCents))}</span></div>`;
-  }).join('');
+}
+const recRowsFor = (p, income) => recs()
+  .filter((r) => (recKind(r) === 'income') === income)
+  .map((r) => ({ r, s: recStatus(r, p), kind: recKind(r) }))
+  .sort((a, b) => recOrder[a.s.state] - recOrder[b.s.state] || (a.s.due || '9').localeCompare(b.s.due || '9'));
+// Income on its own card: fixed income (salary) and planned income for the month.
+function incomeCard(p, future) {
+  const list = recRowsFor(p, true);
+  const planned = planItems(p).filter((x) => x.kind === 'income');
+  const total = list.filter((x) => x.s.state !== 'skipped').reduce((a, x) => a + (x.s.state === 'paid' ? x.s.paidTx.amountCents : x.s.amountCents), 0) + sumCents(planned);
+  const rows = list.map(({ r, s: rs, kind }) => fixedRow(r, rs, kind, future)).join('') + planned.map((x) => plannedRow(x, p)).join('');
+  return `<section class="card"><div class="card-head"><h2>${t('incomeCard')}</h2>${total ? `<span class="count">+${esc(money(total, true))}</span>` : ''}</div>
+    ${rows || `<p class="note">${t('noIncome')}</p>`}
+    <div class="btns"><button class="link" data-a="new-rec" data-v="income">+ ${t('addFixedIncome')}</button><button class="link" data-a="add-planned" data-v="income">+ ${t('addPlannedIncome')}</button></div></section>`;
+}
+function fixedCard(p, future) {
+  const list = recRowsFor(p, false);
+  const active = list.filter((x) => x.s.state !== 'skipped');
+  const done = active.filter((x) => x.s.state === 'paid').length;
+  const outTotal = active.reduce((a, x) => a + x.s.amountCents, 0);
+  const rows = list.map(({ r, s: rs, kind }) => fixedRow(r, rs, kind, future)).join('');
+  const count = future ? money(outTotal, true) : `${done}/${active.length}`;
+  return `<section class="card"><div class="card-head"><h2>${t('fixedPayments')}</h2>${list.length ? `<span class="count">${esc(count)}</span>` : ''}</div>
+    ${rows || `<p class="note">${t('noFixed')}</p>`}
+    <button class="link add-planned" data-a="new-rec">+ ${t('addFixed')}</button></section>`;
+}
+function plannedCard(p) {
+  const list = planItems(p).filter((x) => x.kind !== 'income');
+  const sum = sumCents(list.filter((x) => x.planned));
+  const rows = list.map((x) => plannedRow(x, p)).join('');
   return `<section class="card"><div class="card-head"><h2>${t('plannedCard')}</h2>${sum ? `<span class="count">${esc(money(sum, true))}</span>` : ''}</div>
     ${rows || `<p class="note">${t('noPlanned')}</p>`}
     <button class="link add-planned" data-a="add-planned">+ ${t('addPlanned')}</button></section>`;
@@ -1111,6 +1133,7 @@ function viewHome() {
   if (framed) parts.push(`<p class="note wide">${t('previewNote')}</p>`);
   if (!future && !s.openingDate) parts.push(balancePrompt());
   if (s.sections.ring) parts.push(future ? planHero(p, pl, open) : heroCard(p, pl, open));
+  if (s.sections.income !== false) parts.push(incomeCard(p, future));
   if (s.sections.fixed) parts.push(fixedCard(p, future));
   if (s.sections.planned !== false) parts.push(plannedCard(p));
   if (s.sections.budgets) parts.push(budgetsCard(p, pl));
@@ -1278,7 +1301,7 @@ function viewPrefs() {
     <small class="note">${t('periodHint')}</small>
     <label class="field"><span>${t('currency')}</span><select data-setting="currency">${['RON', 'EUR', 'USD', 'GBP', 'CHF'].map((c) => `<option ${s.currency === c ? 'selected' : ''}>${c}</option>`).join('')}</select></label>
   </section>
-  <section class="card"><div class="card-head"><h2>${t('homeSections')}</h2></div>${sec('ring', 'secRing')}${sec('fixed', 'secFixed')}${sec('planned', 'secPlanned')}${sec('budgets', 'secBudgets')}${sec('recent', 'secRecent')}</section>
+  <section class="card"><div class="card-head"><h2>${t('homeSections')}</h2></div>${sec('ring', 'secRing')}${sec('income', 'secIncome')}${sec('fixed', 'secFixed')}${sec('planned', 'secPlanned')}${sec('budgets', 'secBudgets')}${sec('recent', 'secRecent')}</section>
   <section class="card"><div class="card-head"><h2>${t('categories')}</h2></div>${catRows}<div class="btns"><button class="btn primary" data-a="new-cat">+ ${t('newCategory')}</button></div></section>
   <section class="card"><div class="card-head"><h2>${t('fixedList')}</h2></div>${recRows || `<p class="note">${t('noFixed')}</p>`}<div class="btns"><button class="btn primary" data-a="new-rec">+ ${t('newFixed')}</button><button class="btn" data-a="export-ics">${t('toCalendar')}</button></div></section>
   <section class="card" id="syncCard"><div class="card-head"><h2>${t('sync')}</h2></div><div id="syncBox"></div></section>
@@ -1334,6 +1357,8 @@ function renderSheet() {
       <div class="date-row"><label class="field"><span>${t('date')}</span><input type="date" data-f="date" value="${esc(d.date)}"></label><div class="quick"><button class="btn" data-a="tx-date" data-v="0">${t('today')}</button><button class="btn" data-a="tx-date" data-v="-1">${t('yesterday')}</button></div></div>
       <label class="field"><span>${t('note')}</span><input data-f="note" maxlength="140" value="${esc(d.note)}" placeholder="${esc(t('notePh'))}"></label>
       <label class="toggle" style="margin-top:8px"><span>${t('plannedToggle')}</span><input type="checkbox" switch data-f="planned" ${d.planned ? 'checked' : ''}></label>
+      ${d.recurringId ? `<p class="note">${esc(t('fixedLinked', { n: get('recurring', d.recurringId)?.name || '' }))}</p>`
+        : `<label class="toggle"><span>${t(d.kind === 'income' ? 'fixedIncomeToggle' : 'fixedToggle')}</span><input type="checkbox" switch data-f="makeFixed" ${d.makeFixed ? 'checked' : ''}></label>${d.makeFixed ? `<p class="note" id="fixedHint">${esc(t('fixedHint', { d: Number((d.date || today()).slice(8, 10)) }))}</p>` : ''}`}
       ${d.kind === 'income' ? `<label class="toggle"><span>${t('forNextToggle')}</span><input type="checkbox" switch data-f="forNext" ${d.forNext ? 'checked' : ''}></label>` : ''}
       <div class="actions">${d.id ? `<button class="btn danger" data-a="tx-delete">${t('delete')}</button>` : ''}<button class="btn primary" data-a="tx-save">${t('save')}</button></div>`;
   } else if (sh.type === 'cat') {
@@ -1420,9 +1445,27 @@ function saveTx() {
   if (!(cents > 0)) return sheetErr(t('errAmount'));
   if (!d.categoryId) return sheetErr(t('errCategory'));
   const prev = d.id ? get('transactions', d.id) : null;
-  put('transactions', { ...(prev || {}), id: d.id || uid(), kind: d.kind, amountCents: cents, categoryId: d.categoryId, date: d.date || today(), note: d.note.trim(), recurringId: d.recurringId, planned: Boolean(d.planned), forNext: d.kind === 'income' && Boolean(d.forNext), fromPlan: Boolean(prev?.fromPlan) || Boolean(prev?.planned && !d.planned), deleted: false });
+  const date = d.date || today();
+  let recurringId = d.recurringId;
+  if (d.makeFixed && !recurringId) {
+    // Turn this into a fixed payment that repeats on the same day each month. Months before the
+    // first occurrence are skipped so they take nothing from the plan.
+    const rec = { id: uid(), name: d.note.trim() || catOf(d.categoryId)?.name || t(d.kind), amountCents: cents, categoryId: d.categoryId, day: Number(date.slice(8, 10)), active: true, forNext: d.kind === 'income' && Boolean(d.forNext), overrides: {}, deleted: false };
+    const first = periodFor(date);
+    for (let q = periodFor(today()), i = 0; q.start < first.start && i < 24; q = shiftPeriod(q, 1), i += 1) rec.overrides[q.start] = { skip: true };
+    put('recurring', rec);
+    if (d.planned) {
+      // The fixed payment now stands for this planned item.
+      if (prev) put('transactions', { ...prev, deleted: true });
+      closeSheet();
+      toast(t('fixedCreated'));
+      return;
+    }
+    recurringId = rec.id;
+  }
+  put('transactions', { ...(prev || {}), id: d.id || uid(), kind: d.kind, amountCents: cents, categoryId: d.categoryId, date, note: d.note.trim(), recurringId, planned: Boolean(d.planned), forNext: d.kind === 'income' && Boolean(d.forNext), fromPlan: Boolean(prev?.fromPlan) || Boolean(prev?.planned && !d.planned), deleted: false });
   closeSheet();
-  toast(t('savedToast'));
+  toast(t(d.makeFixed && !d.recurringId ? 'fixedCreated' : 'savedToast'));
 }
 function softDelete(tb, id, then) {
   const rec = get(tb, id);
@@ -1617,7 +1660,7 @@ document.addEventListener('click', (e) => {
   switch (a) {
     case 'tab': ui.tab = v; if (v === 'summary') ui.sumPeriod = null; render(); window.scrollTo(0, 0); break;
     case 'add': openTx(null, addPreset()); break;
-    case 'add-planned': openTx(null, plannedPreset()); break;
+    case 'add-planned': openTx(null, v === 'income' ? { ...plannedPreset(), kind: 'income', categoryId: pickableCats('income')[0]?.id || null } : plannedPreset()); break;
     case 'toggle-planned': togglePlanned(id); break;
     case 'open-recm': openRecMonth(id, ui.homePeriod || periodFor(today())); break;
     case 'recm-save': saveRecMonth(false); break;
@@ -1638,7 +1681,7 @@ document.addEventListener('click', (e) => {
     case 'edit-tx': { const x = get('transactions', id); if (x) openTx(x); break; }
     case 'pay': payRecurring(id); break;
     case 'open-rec': openRec(id); break;
-    case 'new-rec': openSheet('rec', { id: null, name: '', amount: '', categoryId: pickableCats('expense')[0]?.id || null, day: '', active: true, forNext: false, thisMonth: false }); break;
+    case 'new-rec': openSheet('rec', { id: null, name: '', amount: '', categoryId: pickableCats(v === 'income' ? 'income' : 'expense')[0]?.id || null, day: '', active: true, forNext: false, thisMonth: false }); break;
     case 'open-cat': { const c = get('categories', id); openSheet('cat', { id: c.id, name: c.name, icon: c.icon, color: c.color, kind: c.kind, budget: moneyInput(c.budgetCents), isFixed: c.isFixed, archived: c.archived }); break; }
     case 'new-cat': openSheet('cat', { id: null, name: '', icon: '🌸', color: CAT_COLORS[cats().length % CAT_COLORS.length], kind: 'expense', budget: '', isFixed: false, archived: false }); break;
     case 'cat-move': moveCat(id, Number(v)); break;
@@ -1699,6 +1742,7 @@ document.addEventListener('input', (e) => {
   const el = e.target;
   if (el.dataset.f && ui.sheet) {
     ui.sheet.draft[el.dataset.f] = el.type === 'checkbox' ? el.checked : el.value;
+    if (el.dataset.f === 'date' && $('#fixedHint') && el.value) $('#fixedHint').textContent = t('fixedHint', { d: Number(el.value.slice(8, 10)) });
     if (el.dataset.f === 'date' && el.value > today() && !ui.sheet.draft.planned) {
       ui.sheet.draft.planned = true;
       const cb = $('#sheetBody [data-f=planned]');
@@ -1706,6 +1750,7 @@ document.addEventListener('input', (e) => {
     }
     if (el.dataset.f === 'color' || el.dataset.f === 'icon') { const b = el.closest('.sheet').querySelector('.set-line .em'); if (b) { b.style.setProperty('--c', safeColor(ui.sheet.draft.color)); b.textContent = ui.sheet.draft.icon || '·'; } }
     if (ui.sheet.type === 'rec' && el.dataset.f === 'categoryId') renderSheet();
+    if (ui.sheet.type === 'tx' && el.dataset.f === 'makeFixed') renderSheet();
     sheetErr('');
     return;
   }
