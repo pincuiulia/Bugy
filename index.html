@@ -297,6 +297,7 @@ const I18N = {
     resetAll: 'Resetează tot', resetMsg: 'Șterge toate tranzacțiile, categoriile, plățile fixe, soldul și setările, de pe server și de pe toate dispozitivele. Nu se poate anula.',
     resetDefaults: 'Ca la prima instalare', resetEmpty: 'Complet goală', resetDone: 'Aplicația a fost resetată', resetFailed: 'Resetarea n-a mers. Încearcă din nou.',
     noCatsYet: 'Nu ai categorii încă. Adaugă una ca să poți înregistra cheltuieli.', addCategory: 'Adaugă o categorie',
+    includeThisMonth: 'Se plătește și în {m}', includeHint: 'Pornește doar dacă mai ai de plătit-o în {m}. Oprit, plata începe de luna viitoare și nu scade nimic din luna asta.',
     balanceShort: 'Sold', setBalanceShort: 'Setează soldul', balSheetTitle: 'Sold în cont acum', balFix: 'Cât îți arată banca',
     balFixHint: 'Dacă diferă de ce calculează aplicația, scrie suma din bancă și soldul se corectează.', balNext: 'Din care {v} sunt pentru {m}.',
     balUnsetHint: 'Bifează întâi ce ai primit și plătit deja luna asta, apoi scrie cât îți arată banca.', syncStatus: 'Sincronizare: {s}',
@@ -354,6 +355,7 @@ const I18N = {
     resetAll: 'Reset everything', resetMsg: 'Deletes all transactions, categories, fixed payments, balance and settings, on the server and on every device. This cannot be undone.',
     resetDefaults: 'Like a fresh install', resetEmpty: 'Completely empty', resetDone: 'The app was reset', resetFailed: 'The reset failed. Try again.',
     noCatsYet: 'You have no categories yet. Add one to start recording.', addCategory: 'Add a category',
+    includeThisMonth: 'Also due in {m}', includeHint: 'Turn on only if you still have to pay it in {m}. Off, it starts next month and takes nothing from this month.',
     balanceShort: 'Balance', setBalanceShort: 'Set balance', balSheetTitle: 'Account balance now', balFix: 'What your bank shows',
     balFixHint: 'If it differs from what the app calculates, enter the bank amount and the balance is corrected.', balNext: 'Of which {v} is for {m}.',
     balUnsetHint: 'First check off what you already received and paid this month, then enter what your bank shows.', syncStatus: 'Sync: {s}',
@@ -1355,6 +1357,7 @@ function renderSheet() {
       <label class="field"><span>${t('dayOfMonth')}</span><select data-f="day"><option value="">${t('notSet')}</option>${Array.from({ length: 31 }, (_, i) => `<option value="${i + 1}" ${Number(d.day) === i + 1 ? 'selected' : ''}>${i + 1}${i >= 28 ? ` (${t('orLastDay')})` : ''}</option>`).join('')}</select></label>
       <label class="toggle"><span>${t('active')}</span><input type="checkbox" switch data-f="active" ${d.active ? 'checked' : ''}></label>
       ${catOf(d.categoryId)?.kind === 'income' ? `<label class="toggle"><span>${t('forNextToggle')}</span><input type="checkbox" switch data-f="forNext" ${d.forNext ? 'checked' : ''}></label><p class="note">${t('forNextHint')}</p>` : ''}
+      ${d.id ? '' : `<label class="toggle"><span>${esc(t('includeThisMonth', { m: monthName(periodFor(today())) }))}</span><input type="checkbox" switch data-f="thisMonth" ${d.thisMonth ? 'checked' : ''}></label><p class="note">${esc(t('includeHint', { m: monthName(periodFor(today())) }))}</p>`}
       <div class="actions">${d.id ? `<button class="btn danger" data-a="rec-delete">${t('delete')}</button>` : ''}<button class="btn primary" data-a="rec-save">${t('save')}</button></div>`;
   } else if (sh.type === 'recm') {
     const r = get('recurring', d.id);
@@ -1490,7 +1493,18 @@ function saveRec() {
   const cents = parseMoney(d.amount);
   if (!(cents > 0)) return sheetErr(t('errAmount'));
   const prev = d.id ? get('recurring', d.id) : null;
-  put('recurring', { ...(prev || {}), id: d.id || uid(), name: d.name.trim(), amountCents: cents, categoryId: d.categoryId || null, day: d.day ? Number(d.day) : null, active: d.active, forNext: catOf(d.categoryId)?.kind === 'income' && Boolean(d.forNext), deleted: false });
+  const rec = { ...(prev || {}), id: d.id || uid(), name: d.name.trim(), amountCents: cents, categoryId: d.categoryId || null, day: d.day ? Number(d.day) : null, active: d.active, forNext: catOf(d.categoryId)?.kind === 'income' && Boolean(d.forNext), deleted: false };
+  if (!prev) {
+    // A new fixed payment must not count again for money already recorded or paid this month.
+    const cur = periodFor(today());
+    const kind = catOf(rec.categoryId)?.kind || 'expense';
+    const match = live('transactions')
+      .filter((x) => !x.planned && !x.recurringId && x.kind === kind && x.categoryId === rec.categoryId && x.amountCents === rec.amountCents && inPeriod(x.date, cur))
+      .sort(sortTx)[0];
+    if (match) put('transactions', { ...match, recurringId: rec.id, forNext: kind === 'income' ? Boolean(rec.forNext) : Boolean(match.forNext) });
+    else if (!d.thisMonth) rec.overrides = { [cur.start]: { skip: true } };
+  }
+  put('recurring', rec);
   closeSheet();
   toast(t('savedToast'));
 }
@@ -1624,7 +1638,7 @@ document.addEventListener('click', (e) => {
     case 'edit-tx': { const x = get('transactions', id); if (x) openTx(x); break; }
     case 'pay': payRecurring(id); break;
     case 'open-rec': openRec(id); break;
-    case 'new-rec': openSheet('rec', { id: null, name: '', amount: '', categoryId: pickableCats('expense')[0]?.id || null, day: '', active: true, forNext: false }); break;
+    case 'new-rec': openSheet('rec', { id: null, name: '', amount: '', categoryId: pickableCats('expense')[0]?.id || null, day: '', active: true, forNext: false, thisMonth: false }); break;
     case 'open-cat': { const c = get('categories', id); openSheet('cat', { id: c.id, name: c.name, icon: c.icon, color: c.color, kind: c.kind, budget: moneyInput(c.budgetCents), isFixed: c.isFixed, archived: c.archived }); break; }
     case 'new-cat': openSheet('cat', { id: null, name: '', icon: '🌸', color: CAT_COLORS[cats().length % CAT_COLORS.length], kind: 'expense', budget: '', isFixed: false, archived: false }); break;
     case 'cat-move': moveCat(id, Number(v)); break;
