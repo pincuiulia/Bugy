@@ -268,7 +268,7 @@ const I18N = {
     freeAfterPlan: 'Liber după plan', freeSub: 'Cât rămâne din venitul așteptat după bugete, plăți fixe și ce ai planificat', overPlan: 'Planul depășește venitul așteptat cu {v}',
     expectedIncome: 'Venit așteptat', plannedOut: 'Cheltuieli', plannedSavings: 'Economii', ofIncome: '{p}% din venit', allocated: 'alocat',
     noPlanned: 'Nimic planificat în luna asta.', addPlanned: 'Planifică o cheltuială', restant: 'Restant din {d}', backToNow: 'Înapoi la luna curentă',
-    scheduledPart: '{v} programat', txPlanned: ' · planificat {v}', doneToast: 'Marcat ca plătit', secPlanned: 'Planificate',
+    toPay: '{v} de plătit', toSave: '{v} de pus deoparte', freeLeft: 'liber {v}', toTarget: 'încă {v} până la țintă', txPlanned: ' · planificat {v}', doneToast: 'Marcat ca plătit', secPlanned: 'Planificate',
     genToken: 'Generează cheia APP_TOKEN', regenToken: 'Generează altă cheie', yourToken: 'Cheia ta',
     genTokenHint: 'Copiaz-o în Vercel, la Settings → Environment Variables, cu numele APP_TOKEN, apoi fă Redeploy. Salveaz-o și în aplicația Parole, ca s-o ai pe telefon.',
     stLocal: 'Local', stNokey: 'Fără cheie', stSyncing: 'Se sincronizează', stOk: 'Sincronizat', stError: 'Eroare', stOffline: 'Offline', stAuth: 'Cheie greșită', stUnconfigured: 'Neconfigurat',
@@ -309,7 +309,7 @@ const I18N = {
     freeAfterPlan: 'Free after plan', freeSub: 'What is left of expected income after budgets, fixed payments and planned items', overPlan: 'The plan exceeds expected income by {v}',
     expectedIncome: 'Expected income', plannedOut: 'Spending', plannedSavings: 'Savings', ofIncome: '{p}% of income', allocated: 'allocated',
     noPlanned: 'Nothing planned this month.', addPlanned: 'Plan an expense', restant: 'Carried over from {d}', backToNow: 'Back to this month',
-    scheduledPart: '{v} scheduled', txPlanned: ' · planned {v}', doneToast: 'Marked as paid', secPlanned: 'Planned',
+    toPay: '{v} to pay', toSave: '{v} to set aside', freeLeft: '{v} free', toTarget: '{v} more to target', txPlanned: ' · planned {v}', doneToast: 'Marked as paid', secPlanned: 'Planned',
     genToken: 'Generate APP_TOKEN key', regenToken: 'Generate a new key', yourToken: 'Your key',
     genTokenHint: 'Paste it in Vercel under Settings → Environment Variables as APP_TOKEN, then Redeploy. Save it in your Passwords app too, so it is on your phone.',
     stLocal: 'Local', stNokey: 'No key', stSyncing: 'Syncing', stOk: 'Synced', stError: 'Error', stOffline: 'Offline', stAuth: 'Wrong key', stUnconfigured: 'Not set up',
@@ -853,17 +853,26 @@ function plannedCard(p) {
     <button class="link add-planned" data-a="add-planned">+ ${t('addPlanned')}</button></section>`;
 }
 function budgetRow(c, actual, pending, saving) {
+  // The headline amount is what was actually paid; scheduled (unpaid) amounts are shown apart.
   const budget = c.budgetCents;
   const total = actual + pending;
   const scale = Math.max(budget, total, 1);
   const pa = (actual / scale) * 100;
   const pp = (pending / scale) * 100;
   const over = !saving && budget > 0 && total > budget;
-  let note = saving
-    ? (budget && actual >= budget ? t('reached') : budget && total < budget ? t('toGo', { v: money(budget - total) }) : '')
-    : budget === 0 ? '' : over ? t('over', { v: money(total - budget) }) : t('left', { v: money(budget - total) });
-  if (pending) note = [note, t('scheduledPart', { v: money(pending) })].filter(Boolean).join(' · ');
-  return `<div class="brow" style="--c:${safeColor(c.color)}"><div class="brow-top">${catBubble(c)}<span class="name">${esc(c.name)}</span><span class="amt">${esc(money(total, true))}${budget ? ` <small>/ ${esc(money(budget, true))}</small>` : ''}</span></div>
+  let note;
+  if (pending) {
+    const rest = budget - total;
+    const tail = saving
+      ? (rest > 0 ? t('toTarget', { v: money(rest) }) : '')
+      : !budget ? '' : rest < 0 ? t('over', { v: money(-rest) }) : rest > 0 ? t('freeLeft', { v: money(rest) }) : '';
+    note = [t(saving ? 'toSave' : 'toPay', { v: money(pending) }), tail].filter(Boolean).join(' · ');
+  } else {
+    note = saving
+      ? (budget && actual >= budget ? t('reached') : budget ? t('toGo', { v: money(budget - actual) }) : '')
+      : !budget ? '' : over ? t('over', { v: money(actual - budget) }) : t('left', { v: money(budget - actual) });
+  }
+  return `<div class="brow" style="--c:${safeColor(c.color)}"><div class="brow-top">${catBubble(c)}<span class="name">${esc(c.name)}</span><span class="amt">${esc(money(actual, true))}${budget ? ` <small>/ ${esc(money(budget, true))}</small>` : ''}</span></div>
     <div class="bar ${over ? 'over' : ''}"><i style="width:${pa.toFixed(1)}%"></i>${pp ? `<i class="pend" style="width:${pp.toFixed(1)}%"></i>` : ''}</div>${note ? `<small class="left ${over ? 'neg' : ''}">${esc(note)}</small>` : ''}</div>`;
 }
 function budgetsCard(p, pl) {
