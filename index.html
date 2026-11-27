@@ -635,13 +635,13 @@ function stats(p) {
   st.budgetTotal = cats('expense').filter((c) => !c.archived).reduce((a, c) => a + c.budgetCents, 0);
   return st;
 }
-// Month plan. A category with fixed payments counts exactly what is committed to it, so a changed
-// or skipped payment shows up. Other categories: future months use the larger of budget and
-// committed; the current month uses committed so far plus a pro-rata share of the unused budget.
+// Month plan. The current month counts only what is known: money already spent, unpaid fixed
+// payments and open planned items, so next month opens with what you have minus what you owe.
+// Future months: a category with fixed payments counts exactly what is scheduled (changes and
+// skips included); other categories count the larger of their budget and what is committed.
 function plan(p) {
   const st = stats(p);
   const isCurrent = p.start === periodFor(today()).start;
-  const frac = isCurrent ? Math.max(0, dayDiff(today(), p.end) + 1) / (dayDiff(p.start, p.end) + 1) : 1;
   const committed = new Map();
   const pending = new Map();
   const add = (m, id, v) => m.set(id, (m.get(id) || 0) + v);
@@ -668,7 +668,7 @@ function plan(p) {
     known.add(c.id);
     const budget = c.archived ? 0 : c.budgetCents;
     const com = committed.get(c.id) || 0;
-    const v = fixedCats.has(c.id) ? com : isCurrent ? com + Math.min(Math.max(0, budget - com), Math.round(budget * frac)) : Math.max(budget, com);
+    const v = isCurrent || fixedCats.has(c.id) ? com : Math.max(budget, com);
     if (!v) continue;
     if (c.kind === 'saving') savings += v; else out += v;
     segs.push({ c, v });
