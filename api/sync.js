@@ -6,6 +6,7 @@ import {
 } from '../lib/schema.js';
 
 const MAX_ROWS_PER_TABLE = 5000;
+const EPOCH_SQL = "select data->>'epoch' as epoch, data->>'seed' as seed from settings where id = 1";
 const TABLE_NAMES = Object.keys(TABLES);
 
 function parseBody(req) {
@@ -61,6 +62,10 @@ export async function handleSync(sql, body) {
 
   // Input is fully validated above, so bad requests never touch the database.
   await ensureSchema(sql);
+  // After a reset, a device still on the old epoch must not write; it is told to wipe instead.
+  const [[current]] = await sql.transaction([sql.query(EPOCH_SQL)]);
+  const serverEpoch = current?.epoch || null;
+  if (serverEpoch && body.epoch !== serverEpoch) return { reset: true, epoch: serverEpoch, seed: current.seed !== 'false' };
   const results = await sql.transaction(queries);
 
   const out = { cursor: null, changes: { settings: null } };

@@ -283,6 +283,9 @@ const I18N = {
     recmHint: 'Standard: {v}, {d}. Ce schimbi aici se aplică doar lunii acesteia.', amountThisMonth: 'Suma în luna asta', dateThisMonth: 'Data în luna asta',
     skipThisMonth: 'Nu se aplică luna asta', editStandard: 'Editează standardul', resetMonth: 'Revino la standard', orLastDay: 'sau ultima zi',
     periodHint: 'Dacă salariul intră la final de lună, lasă ziua 1 și marchează salariul ca venit pentru luna următoare.',
+    resetAll: 'Resetează tot', resetMsg: 'Șterge toate tranzacțiile, categoriile, plățile fixe, soldul și setările, de pe server și de pe toate dispozitivele. Nu se poate anula.',
+    resetDefaults: 'Ca la prima instalare', resetEmpty: 'Complet goală', resetDone: 'Aplicația a fost resetată', resetFailed: 'Resetarea n-a mers. Încearcă din nou.',
+    noCatsYet: 'Nu ai categorii încă. Adaugă una ca să poți înregistra cheltuieli.', addCategory: 'Adaugă o categorie',
     genToken: 'Generează cheia APP_TOKEN', regenToken: 'Generează altă cheie', yourToken: 'Cheia ta',
     genTokenHint: 'Copiaz-o în Vercel, la Settings → Environment Variables, cu numele APP_TOKEN, apoi fă Redeploy. Salveaz-o și în aplicația Parole, ca s-o ai pe telefon.',
     stLocal: 'Local', stNokey: 'Fără cheie', stSyncing: 'Se sincronizează', stOk: 'Sincronizat', stError: 'Eroare', stOffline: 'Offline', stAuth: 'Cheie greșită', stUnconfigured: 'Neconfigurat',
@@ -334,6 +337,9 @@ const I18N = {
     recmHint: 'Standard: {v}, {d}. Changes here apply to this month only.', amountThisMonth: 'Amount this month', dateThisMonth: 'Date this month',
     skipThisMonth: 'Skip this month', editStandard: 'Edit standard', resetMonth: 'Use standard', orLastDay: 'or last day',
     periodHint: 'If your salary arrives at the end of the month, keep day 1 and mark the salary as income for next month.',
+    resetAll: 'Reset everything', resetMsg: 'Deletes all transactions, categories, fixed payments, balance and settings, on the server and on every device. This cannot be undone.',
+    resetDefaults: 'Like a fresh install', resetEmpty: 'Completely empty', resetDone: 'The app was reset', resetFailed: 'The reset failed. Try again.',
+    noCatsYet: 'You have no categories yet. Add one to start recording.', addCategory: 'Add a category',
     genToken: 'Generate APP_TOKEN key', regenToken: 'Generate a new key', yourToken: 'Your key',
     genTokenHint: 'Paste it in Vercel under Settings → Environment Variables as APP_TOKEN, then Redeploy. Save it in your Passwords app too, so it is on your phone.',
     stLocal: 'Local', stNokey: 'No key', stSyncing: 'Syncing', stOk: 'Synced', stError: 'Error', stOffline: 'Offline', stAuth: 'Wrong key', stUnconfigured: 'Not set up',
@@ -470,13 +476,19 @@ function demoTransactions() {
   });
   return out;
 }
-function freshDb() {
+// A new local database. `seed: false` starts with no categories or fixed payments; `epoch`
+// identifies the server reset this device follows.
+function freshDb(opts = {}) {
+  const seed = opts.seed !== false;
+  const data = structuredClone(DEFAULT_SETTINGS);
+  if (opts.epoch) data.epoch = opts.epoch;
+  if (!seed) Object.assign(data, { seed: false, incomeCents: 0 });
   return {
     v: 1,
-    settings: { data: structuredClone(DEFAULT_SETTINGS), updatedAt: 1 },
-    categories: seedCategories(),
-    transactions: framed ? demoTransactions() : [],
-    recurring: seedRecurring(),
+    settings: { data, updatedAt: 1 },
+    categories: seed ? seedCategories() : [],
+    transactions: framed && seed ? demoTransactions() : [],
+    recurring: seed ? seedRecurring() : [],
     sync: { cursor: null, lastSyncAt: null, dirty: { categories: [], transactions: [], recurring: [], settings: false } },
   };
 }
@@ -765,7 +777,7 @@ async function syncNow(full) {
   sync.busy = true;
   setSyncState('syncing');
   if (full) db.sync.cursor = null;
-  const payload = { since: db.sync.cursor, changes: {} };
+  const payload = { since: db.sync.cursor, epoch: S().epoch || null, changes: {} };
   const sent = {};
   for (const tb of TABLES) {
     sent[tb] = {};
@@ -777,6 +789,11 @@ async function syncNow(full) {
     if (r.status === 401) { setSyncState('auth'); return; }
     if (!r.ok) throw new Error(`HTTP ${r.status}`);
     const res = await r.json();
+    if (res.reset) {
+      wipeLocal(res.epoch, res.seed);
+      sync.again = true;
+      return;
+    }
     let changed = false;
     for (const tb of TABLES) {
       db.sync.dirty[tb] = db.sync.dirty[tb].filter((id) => get(tb, id)?.updatedAt !== sent[tb][id]);
@@ -807,6 +824,38 @@ async function syncNow(full) {
     sync.busy = false;
     if (sync.again) { sync.again = false; syncNow(); }
   }
+}
+
+// Replaces local data with a fresh database that follows the given reset epoch.
+function wipeLocal(epoch, seed) {
+  db = freshDb({ epoch, seed });
+  persist();
+  ui.homePeriod = null;
+  ui.histPeriod = null;
+  ui.sumPeriod = null;
+  applyTheme();
+  if (!ui.sheet) render();
+}
+async function resetAll(mode) {
+  const seed = mode === 'defaults';
+  if (sync.available && sync.configured && token()) {
+    try {
+      const r = await fetch('api/reset', { method: 'POST', headers: { 'content-type': 'application/json', authorization: `Bearer ${token()}` }, body: JSON.stringify({ mode }) });
+      if (!r.ok) throw new Error(`HTTP ${r.status}`);
+      const res = await r.json();
+      closeSheet();
+      wipeLocal(res.epoch, res.seed);
+      syncNow(true);
+    } catch {
+      toast(t('resetFailed'));
+      return;
+    }
+  } else {
+    closeSheet();
+    wipeLocal(S().epoch, seed);
+  }
+  render();
+  toast(t('resetDone'));
 }
 
 /* ---------- UI state ---------- */
@@ -1005,6 +1054,9 @@ function budgetsCard(p, pl) {
   const row = (c, saving) => budgetRow(c, actual.get(c.id) || 0, pl.pending.get(c.id) || 0, saving);
   const exp = cats('expense').filter(show);
   const sav = cats('saving').filter(show);
+  if (!cats().length) {
+    return `<section class="card"><div class="card-head"><h2>${t('budgets')}</h2></div><div class="empty"><p>${t('noCatsYet')}</p><button class="btn primary" data-a="new-cat">${t('addCategory')}</button></div></section>`;
+  }
   return `<section class="card"><div class="card-head"><h2>${t('budgets')}</h2></div>
     ${exp.map((c) => row(c, false)).join('')}
     ${sav.length ? `<h3 class="sub-h">${t('savingTargets')}</h3>${sav.map((c) => row(c, true)).join('')}` : ''}</section>`;
@@ -1199,7 +1251,7 @@ function viewPrefs() {
   <section class="card"><div class="card-head"><h2>${t('data')}</h2></div>
     <div class="set"><span>${t('csvSep')}</span>${seg('csvSep', [[',', ', (Google Sheets)'], [';', '; (Excel RO)']])}</div>
     <div class="btns"><button class="btn" data-a="export-csv" data-v="all">${t('exportAll')}</button><button class="btn" data-a="export-json">${t('backup')}</button><button class="btn" data-a="import-json">${t('importBackup')}</button></div>
-    <div class="btns"><button class="btn danger" data-a="wipe">${t('wipeLocal')}</button></div></section>
+    <div class="btns"><button class="btn danger" data-a="wipe">${t('wipeLocal')}</button><button class="btn danger" data-a="reset-all">${t('resetAll')}</button></div></section>
   </div>`;
 }
 
@@ -1243,7 +1295,7 @@ function renderSheet() {
       <div class="seg">${KINDS.map((k) => `<button data-a="tx-kind" data-v="${k}" aria-pressed="${d.kind === k}">${t(k)}</button>`).join('')}</div>
       <label class="amount-field"><input id="txAmount" data-f="amount" inputmode="decimal" placeholder="0" autocomplete="off" value="${esc(d.amount)}" aria-label="${esc(t('amount'))}" data-autofocus><span>${esc(S().currency === 'RON' ? 'lei' : S().currency)}</span></label>
       <p class="err" id="sheetErr"></p>
-      <div class="cat-grid">${list.length ? list.map((c) => `<button class="cat-pick" style="--c:${safeColor(c.color)}" data-a="tx-cat" data-id="${esc(c.id)}" aria-pressed="${d.categoryId === c.id}"><b>${esc(c.icon)}</b>${esc(c.name)}</button>`).join('') : `<p class="note">${t('noCatsKind')}</p>`}</div>
+      <div class="cat-grid">${list.length ? list.map((c) => `<button class="cat-pick" style="--c:${safeColor(c.color)}" data-a="tx-cat" data-id="${esc(c.id)}" aria-pressed="${d.categoryId === c.id}"><b>${esc(c.icon)}</b>${esc(c.name)}</button>`).join('') : `<p class="note">${t(cats().length ? 'noCatsKind' : 'noCatsYet')}</p><button class="btn" data-a="new-cat">${t('addCategory')}</button>`}</div>
       <div class="date-row"><label class="field"><span>${t('date')}</span><input type="date" data-f="date" value="${esc(d.date)}"></label><div class="quick"><button class="btn" data-a="tx-date" data-v="0">${t('today')}</button><button class="btn" data-a="tx-date" data-v="-1">${t('yesterday')}</button></div></div>
       <label class="field"><span>${t('note')}</span><input data-f="note" maxlength="140" value="${esc(d.note)}" placeholder="${esc(t('notePh'))}"></label>
       <label class="toggle" style="margin-top:8px"><span>${t('plannedToggle')}</span><input type="checkbox" switch data-f="planned" ${d.planned ? 'checked' : ''}></label>
@@ -1280,6 +1332,9 @@ function renderSheet() {
       <label class="field"><span>${t('dateThisMonth')}</span><input type="date" data-f="date" value="${esc(d.date)}"></label>
       <label class="toggle"><span>${t('skipThisMonth')}</span><input type="checkbox" switch data-f="skip" ${d.skip ? 'checked' : ''}></label>
       <div class="actions"><button class="btn" data-a="recm-standard">${t('editStandard')}</button>${d.custom ? `<button class="btn" data-a="recm-reset">${t('resetMonth')}</button>` : ''}<button class="btn primary" data-a="recm-save">${t('save')}</button></div>`;
+  } else if (sh.type === 'reset') {
+    html = `<h2 id="sheetTitle">${t('resetAll')}</h2><p>${t('resetMsg')}</p>
+      <div class="actions"><button class="btn" data-a="sheet-close">${t('cancel')}</button><button class="btn danger" data-a="reset-do" data-v="defaults">${t('resetDefaults')}</button><button class="btn primary danger" data-a="reset-do" data-v="empty">${t('resetEmpty')}</button></div>`;
   } else if (sh.type === 'confirm') {
     html = `<h2 id="sheetTitle">${esc(d.title)}</h2><p>${esc(d.message)}</p><div class="actions"><button class="btn" data-a="sheet-close">${t('cancel')}</button><button class="btn primary danger" data-a="confirm-ok">${esc(d.ok)}</button></div>`;
   } else if (sh.type === 'text') {
@@ -1554,7 +1609,9 @@ document.addEventListener('click', (e) => {
     case 'sync-now': syncNow(); break;
     case 'sync-full': syncNow(true); break;
     case 'wipe': openSheet('confirm', { title: t('wipeLocal'), message: t('wipeMsg'), ok: t('wipeOk'), action: 'wipe' }); break;
-    case 'confirm-ok': if (d?.action === 'wipe') { storageDel(STORE_KEY); db = freshDb(); if (framed) db.transactions = []; persist(); applyTheme(); closeSheet(); syncNow(true); } break;
+    case 'confirm-ok': if (d?.action === 'wipe') { const keep = { epoch: S().epoch, seed: S().seed !== false }; storageDel(STORE_KEY); db = freshDb(keep); if (framed) db.transactions = []; persist(); applyTheme(); closeSheet(); syncNow(true); } break;
+    case 'reset-all': openSheet('reset', {}); break;
+    case 'reset-do': resetAll(v); break;
     case 'sheet-close': closeSheet(); break;
     case 'tx-kind': d.kind = v; d.categoryId = pickableCats(v)[0]?.id || null; renderSheet(); break;
     case 'tx-cat': d.categoryId = id; document.querySelectorAll('[data-a=tx-cat]').forEach((b) => b.setAttribute('aria-pressed', b.dataset.id === id)); sheetErr(''); break;

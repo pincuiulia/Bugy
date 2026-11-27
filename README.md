@@ -73,6 +73,7 @@ Numele aplicației se schimbă în `manifest.webmanifest` și în `<title>` / `a
 - Ștergerile sunt „soft” (`deleted = true`), ca să ajungă și pe celelalte dispozitive. Ai **Anulează** după fiecare ștergere.
 - **Resincronizare completă** (Setări) descarcă din nou tot de pe server.
 - Butonul „Șterge datele de pe acest dispozitiv” nu atinge serverul.
+- **Resetează tot** (Setări → Date) șterge totul de pe server și de pe toate dispozitivele. Alegi între „Ca la prima instalare” (categoriile și plățile fixe implicite) și „Complet goală”. Celelalte dispozitive se resetează singure la următoarea sincronizare.
 
 ## Securitate, pe scurt
 - Browserul nu vorbește direct cu baza de date. Connection string-ul stă doar în Vercel. Toate cererile trec prin `/api/sync`, care verifică cheia și validează fiecare câmp.
