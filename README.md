@@ -49,6 +49,12 @@ Indicatorul din dreapta sus trebuie să arate **Sincronizat**.
 
 Numele aplicației se schimbă în `manifest.webmanifest` și în `<title>` / `apple-mobile-web-app-title` din `index.html`.
 
+## Sold și report de la o lună la alta
+- Aplicația ține un sold de cont curent. La prima deschidere bifezi ce ai primit și plătit deja luna asta, apoi scrii cât îți arată banca. Poți corecta oricând din **Setări → Buget → Sold în cont acum**.
+- Ce rămâne la final de lună apare în luna următoare la **Din luna trecută**. Transferurile la economii scad soldul contului curent.
+- **Venit pentru luna următoare:** bifează-l la salariul care intră la final de lună. Nu intră în banii lunii curente, ci în soldul cu care începi luna următoare.
+- **Plăți fixe:** au o sumă și o zi standard. Atingând o plată pe Acasă îi schimbi suma sau data (orice dată) doar pentru luna respectivă, sau o sari. Bifa se pune și se scoate dintr-o atingere.
+
 ## Planificare în avans
 - Pe **Acasă**, săgețile de lângă lună te duc până la 12 luni înainte. Pentru o lună viitoare vezi **Liber după plan**: venitul așteptat minus bugete, plăți fixe și ce ai planificat.
 - O categorie contează în plan cu valoarea mai mare dintre bugetul ei și ce ai planificat în ea. Un cadou de 600 lei în „Altele” (buget 0) mărește planul cu 600 lei.

@@ -27,6 +27,8 @@ create table if not exists transactions (
   note         text not null default '',
   recurring_id text,
   planned      boolean not null default false,
+  for_next     boolean not null default false,
+  from_plan    boolean not null default false,
   deleted      boolean not null default false,
   updated_at   bigint not null,
   synced_at    timestamptz not null default now()
@@ -39,6 +41,8 @@ create table if not exists recurring (
   category_id  text,
   day_of_month int check (day_of_month between 1 and 31),
   active       boolean not null default true,
+  for_next     boolean not null default false,
+  overrides    jsonb not null default '{}'::jsonb,
   deleted      boolean not null default false,
   updated_at   bigint not null,
   synced_at    timestamptz not null default now()
