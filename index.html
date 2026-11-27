@@ -254,7 +254,7 @@ const I18N = {
     spent: 'Cheltuit', saved: 'Economisit', planned: 'planificat', ofBudget: 'din {v}', targetPct: '{p}% · țintă {t}%',
     budgetUsed: 'din buget', fixedPayments: 'Plăți fixe', budgets: 'Bugete', savingTargets: 'Ținte de economisire', recent: 'Recente', seeAll: 'Vezi tot istoricul',
     paidOn: 'Plătit pe {d}', receivedOn: 'Încasat pe {d}', overdue: 'Întârziat · scadent {d}', dueToday: 'Azi', inDays: 'În {n} zile', inOneDay: 'Mâine', dueOn: 'Pe {d}', pickDay: 'Alege ziua',
-    left: 'Mai ai {v}', over: '{v} peste buget', reached: 'Țintă atinsă', toGo: 'Mai sunt {v}',
+    reached: 'Țintă atinsă',
     noFixed: 'Nicio plată fixă încă.', addFixed: 'Adaugă plată fixă', noTx: 'Nicio tranzacție în perioada asta.', addFirst: 'Adaugă prima tranzacție', noCategory: 'Fără categorie',
     previewNote: 'Previzualizare: tranzacțiile de aici sunt exemple și stau doar în acest browser.',
     searchPh: 'Caută după notă sau categorie', allCats: 'Toate categoriile', txCount: '{n} tranzacții · cheltuieli {v}',
@@ -283,7 +283,7 @@ const I18N = {
     freeAfterPlan: 'Liber după plan', freeSub: 'Cât rămâne din venitul așteptat după bugete, plăți fixe și ce ai planificat', overPlan: 'Planul depășește venitul așteptat cu {v}',
     expectedIncome: 'Venit așteptat', plannedOut: 'Cheltuieli', plannedSavings: 'Economii', ofIncome: '{p}% din disponibil', allocated: 'alocat',
     noPlanned: 'Nimic planificat în luna asta.', addPlanned: 'Planifică o cheltuială', restant: 'Restant din {d}', backToNow: 'Înapoi la luna curentă',
-    toPay: '{v} de plătit', toSave: '{v} de pus deoparte', freeLeft: 'liber {v}', toTarget: 'încă {v} până la țintă', txPlanned: ' · planificat {v}', doneToast: 'Marcat ca plătit', secPlanned: 'Planificate',
+    remainingLbl: 'rămas', overLbl: 'peste buget', toTargetLbl: 'până la țintă', coveredByPlan: 'Acoperit de plan', spentOf: 'Cheltuit {a} din {b}', spentOnly: 'Cheltuit {a}', savedOf: 'Pus deoparte {a} din {b}', savedOnly: 'Pus deoparte {a}', schedPart: '{v} programat', txPlanned: ' · planificat {v}', doneToast: 'Marcat ca plătit', secPlanned: 'Planificate',
     fromLastMonth: 'Din luna trecută', estimated: 'estimat', nextReceived: 'Pentru {m}: +{v}, primit', nextExpected: 'Pentru {m}: +{v}, așteptat',
     inAccount: 'În cont acum: {v}', balanceAsk: 'Cât ai acum în cont?',
     balanceAskSub: 'Bifează întâi ce ai primit și plătit deja luna asta (salariu, facturi), apoi scrie cât îți arată banca acum. De aici încolo, ce rămâne la final de lună trece automat în luna următoare.',
@@ -315,7 +315,7 @@ const I18N = {
     spent: 'Spent', saved: 'Saved', planned: 'planned', ofBudget: 'of {v}', targetPct: '{p}% · target {t}%',
     budgetUsed: 'of budget', fixedPayments: 'Fixed payments', budgets: 'Budgets', savingTargets: 'Savings targets', recent: 'Recent', seeAll: 'See full history',
     paidOn: 'Paid on {d}', receivedOn: 'Received on {d}', overdue: 'Overdue · due {d}', dueToday: 'Today', inDays: 'In {n} days', inOneDay: 'Tomorrow', dueOn: 'On {d}', pickDay: 'Pick a day',
-    left: '{v} left', over: '{v} over budget', reached: 'Target reached', toGo: '{v} to go',
+    reached: 'Target reached',
     noFixed: 'No fixed payments yet.', addFixed: 'Add fixed payment', noTx: 'No transactions in this period.', addFirst: 'Add your first transaction', noCategory: 'No category',
     previewNote: 'Preview: the transactions here are examples and live only in this browser.',
     searchPh: 'Search note or category', allCats: 'All categories', txCount: '{n} transactions · spent {v}',
@@ -344,7 +344,7 @@ const I18N = {
     freeAfterPlan: 'Free after plan', freeSub: 'What is left of expected income after budgets, fixed payments and planned items', overPlan: 'The plan exceeds expected income by {v}',
     expectedIncome: 'Expected income', plannedOut: 'Spending', plannedSavings: 'Savings', ofIncome: '{p}% of available', allocated: 'allocated',
     noPlanned: 'Nothing planned this month.', addPlanned: 'Plan an expense', restant: 'Carried over from {d}', backToNow: 'Back to this month',
-    toPay: '{v} to pay', toSave: '{v} to set aside', freeLeft: '{v} free', toTarget: '{v} more to target', txPlanned: ' · planned {v}', doneToast: 'Marked as paid', secPlanned: 'Planned',
+    remainingLbl: 'left', overLbl: 'over budget', toTargetLbl: 'to target', coveredByPlan: 'Covered by plan', spentOf: 'Spent {a} of {b}', spentOnly: 'Spent {a}', savedOf: 'Saved {a} of {b}', savedOnly: 'Saved {a}', schedPart: '{v} scheduled', txPlanned: ' · planned {v}', doneToast: 'Marked as paid', secPlanned: 'Planned',
     fromLastMonth: 'From last month', estimated: 'estimated', nextReceived: 'For {m}: +{v}, received', nextExpected: 'For {m}: +{v}, expected',
     inAccount: 'In your account now: {v}', balanceAsk: 'How much is in your account now?',
     balanceAskSub: 'First check off what you already received and paid this month (salary, bills), then enter what your bank shows now. From then on, whatever is left at the end of a month carries over to the next.',
@@ -1082,27 +1082,23 @@ function plannedCard(p) {
     <button class="link add-planned" data-a="add-planned">+ ${t('addPlanned')}</button></section>`;
 }
 function budgetRow(c, actual, pending, saving) {
-  // The headline amount is what was actually paid; scheduled (unpaid) amounts are shown apart.
+  // Headline: what is left in the category after money spent and money scheduled (fixed payments
+  // and planned items). The line below says how much of it was actually spent.
   const budget = c.budgetCents;
   const total = actual + pending;
+  const rest = budget - total;
   const scale = Math.max(budget, total, 1);
   const pa = (actual / scale) * 100;
   const pp = (pending / scale) * 100;
-  const over = !saving && budget > 0 && total > budget;
-  let note;
-  if (pending) {
-    const rest = budget - total;
-    const tail = saving
-      ? (rest > 0 ? t('toTarget', { v: money(rest) }) : '')
-      : !budget ? '' : rest < 0 ? t('over', { v: money(-rest) }) : rest > 0 ? t('freeLeft', { v: money(rest) }) : '';
-    note = [t(saving ? 'toSave' : 'toPay', { v: money(pending) }), tail].filter(Boolean).join(' · ');
-  } else {
-    note = saving
-      ? (budget && actual >= budget ? t('reached') : budget ? t('toGo', { v: money(budget - actual) }) : '')
-      : !budget ? '' : over ? t('over', { v: money(actual - budget) }) : t('left', { v: money(budget - actual) });
-  }
-  return `<div class="brow" style="--c:${safeColor(c.color)}"><div class="brow-top">${catBubble(c)}<span class="name">${esc(c.name)}</span><span class="amt">${esc(money(actual, true))}${budget ? ` <small>/ ${esc(money(budget, true))}</small>` : ''}</span></div>
-    <div class="bar ${over ? 'over' : ''}"><i style="width:${pa.toFixed(1)}%"></i>${pp ? `<i class="pend" style="width:${pp.toFixed(1)}%"></i>` : ''}</div>${note ? `<small class="left ${over ? 'neg' : ''}">${esc(note)}</small>` : ''}</div>`;
+  const over = !saving && budget > 0 && rest < 0;
+  let head;
+  if (!budget) head = `<b>${esc(money(total, true))}</b>`;
+  else if (saving) head = rest > 0 ? `<b>${esc(money(rest, true))}</b> <small>${t('toTargetLbl')}</small>` : `<b>${t(actual >= budget ? 'reached' : 'coveredByPlan')}</b>`;
+  else head = rest < 0 ? `<b class="neg">${esc(money(-rest, true))}</b> <small>${t('overLbl')}</small>` : `<b>${esc(money(rest, true))}</b> <small>${t('remainingLbl')}</small>`;
+  const done = t(saving ? (budget ? 'savedOf' : 'savedOnly') : (budget ? 'spentOf' : 'spentOnly'), { a: money(actual, true), b: money(budget, true) });
+  const note = [done, pending ? t('schedPart', { v: money(pending, true) }) : ''].filter(Boolean).join(' · ');
+  return `<div class="brow" style="--c:${safeColor(c.color)}"><div class="brow-top">${catBubble(c)}<span class="name">${esc(c.name)}</span><span class="amt">${head}</span></div>
+    <div class="bar ${over ? 'over' : ''}"><i style="width:${pa.toFixed(1)}%"></i>${pp ? `<i class="pend" style="width:${pp.toFixed(1)}%"></i>` : ''}</div><small class="left">${esc(note)}</small></div>`;
 }
 function budgetsCard(p, pl) {
   const actual = pl.st.byCat;
